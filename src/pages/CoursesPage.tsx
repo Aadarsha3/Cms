@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Search, Edit, Trash2, Upload, FileText, X, BookOpen, Users, Activity } from "lucide-react";
+import { Plus, Search, Edit, Trash2, Upload, FileText, X, BookOpen, Users, Activity, Link as LinkIcon, ExternalLink, Filter } from "lucide-react";
 import { MainLayout } from "@/components/MainLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -51,6 +51,7 @@ interface Course {
   syllabus?: string;
   description: string;
   department?: string; // Added to link courses to departments via programs
+  resources?: { name: string; url: string; type: 'file' | 'link' }[];
 }
 
 const mockCourses: Course[] = [
@@ -63,6 +64,10 @@ const mockCourses: Course[] = [
     instructor: "Prof. Michael Chen",
     syllabus: "cs101_syllabus.pdf",
     description: "Fundamental programming concepts using Python.",
+    resources: [
+      { name: "Python Cheat Sheet", url: "python_basics.pdf", type: "file" },
+      { name: "Official Documentation", url: "https://docs.python.org", type: "link" }
+    ]
   },
   {
     id: "2",
@@ -205,6 +210,7 @@ export function CoursesPage() {
   const { user } = useAuth();
   const [courses, setCourses] = useState(mockCourses);
   const [search, setSearch] = useState("");
+  const [departmentFilter, setDepartmentFilter] = useState("all");
   const [programFilter, setProgramFilter] = useState("all");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -213,12 +219,13 @@ export function CoursesPage() {
 
   // Sheet state
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const [selectedCourseForSheet, setSelectedCourseForSheet] = useState<Course | null>(null);
 
   const userRole = user?.role || "student";
   const isSuperAdmin = userRole === "super_admin";
   const isAdmin = userRole === "admin";
-  const isStaff = userRole === "staff";
+  const isStaff = userRole === "staff" || userRole === "teacher";
 
   // Staff and students cannot create/edit/delete courses, only admin can
   const canManageCourses = isSuperAdmin || isAdmin;
@@ -232,6 +239,7 @@ export function CoursesPage() {
     description: "",
     syllabus: "",
   });
+  const [resources, setResources] = useState<{ name: string; url: string; type: 'file' | 'link' }[]>([]);
   const [syllabusFileName, setSyllabusFileName] = useState("");
 
   const userDepartment = user?.department;
@@ -251,6 +259,11 @@ export function CoursesPage() {
     : allPrograms;
   const instructors = Array.from(new Set(courses.map((c) => c.instructor)));
 
+  const availableDepartments = Object.keys(departmentPrograms);
+  const filteredPrograms = departmentFilter === "all"
+    ? programs
+    : programs.filter(p => (departmentPrograms[departmentFilter] || []).includes(p));
+
   const staffAssignedCourses = user?.assignedCourses || [];
 
   const allowedPrograms = isAdmin && userDepartment
@@ -263,17 +276,25 @@ export function CoursesPage() {
       c.code.toLowerCase().includes(search.toLowerCase());
     const matchesProgram = programFilter === "all" || c.program === programFilter;
 
+    let courseDept = "Other";
+    for (const [d, progs] of Object.entries(departmentPrograms)) {
+      if (progs.includes(c.program)) {
+        courseDept = d;
+        break;
+      }
+    }
+    const matchesDept = departmentFilter === "all" || courseDept === departmentFilter;
+
     if (isStaff) {
-      return matchesSearch && matchesProgram && staffAssignedCourses.includes(c.code);
+      return matchesSearch && matchesProgram && matchesDept && staffAssignedCourses.includes(c.code);
     }
 
-    // Admin can only see courses in programs that belong to their department
     if (isAdmin) {
       const belongsToDepartment = allowedPrograms.includes(c.program);
-      return matchesSearch && matchesProgram && belongsToDepartment;
+      return matchesSearch && matchesProgram && matchesDept && belongsToDepartment;
     }
 
-    return matchesSearch && matchesProgram;
+    return matchesSearch && matchesProgram && matchesDept;
   });
 
   const openCreateDialog = () => {
@@ -286,6 +307,7 @@ export function CoursesPage() {
       description: "",
       syllabus: "",
     });
+    setResources([]);
     setSyllabusFileName("");
     setIsEditing(false);
     setIsDialogOpen(true);
@@ -301,6 +323,7 @@ export function CoursesPage() {
       description: course.description,
       syllabus: course.syllabus || "",
     });
+    setResources(course.resources || []);
     setSyllabusFileName(course.syllabus || "");
     setSelectedCourse(course);
     setIsEditing(true);
@@ -312,7 +335,7 @@ export function CoursesPage() {
       setCourses((prev) =>
         prev.map((c) =>
           c.id === selectedCourse.id
-            ? { ...c, ...formData, credits: parseInt(formData.credits), syllabus: syllabusFileName || undefined }
+            ? { ...c, ...formData, credits: parseInt(formData.credits), syllabus: syllabusFileName || undefined, resources }
             : c
         )
       );
@@ -323,11 +346,26 @@ export function CoursesPage() {
         ...formData,
         credits: parseInt(formData.credits),
         syllabus: syllabusFileName || undefined,
+        resources
       };
       setCourses((prev) => [...prev, newCourse]);
       toast({ title: "Course created successfully" });
     }
     setIsDialogOpen(false);
+  };
+
+  const addResource = (type: 'file' | 'link') => {
+    setResources([...resources, { name: "", url: "", type }]);
+  };
+
+  const updateResource = (index: number, field: 'name' | 'url', value: string) => {
+    const updated = [...resources];
+    updated[index] = { ...updated[index], [field]: value };
+    setResources(updated);
+  };
+
+  const removeResource = (index: number) => {
+    setResources(resources.filter((_, i) => i !== index));
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -378,35 +416,102 @@ export function CoursesPage() {
   return (
     <MainLayout title="Courses">
       <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search courses..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
-              data-testid="input-search-courses"
-            />
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col sm:flex-row gap-4 items-center">
+            <div className="relative flex-1 w-full">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search courses..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9 h-11 bg-white dark:bg-zinc-950 border-[#243F76]/10 dark:border-white/10 shadow-sm"
+                data-testid="input-search-courses"
+              />
+            </div>
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <Button
+                variant={showFilters ? "secondary" : "outline"}
+                size="icon"
+                onClick={() => setShowFilters(!showFilters)}
+                className={`h-11 w-11 shrink-0 ${showFilters ? 'bg-primary/10 text-primary border-primary/20' : 'border-[#243F76]/10 dark:border-white/10'}`}
+                title="Filter Options"
+                data-testid="button-toggle-filters"
+              >
+                <Filter className="h-5 w-5" />
+              </Button>
+              {canManageCourses && (
+                <Button onClick={openCreateDialog} className="gap-2 h-11 px-6 shadow-md hover:shadow-lg transition-all" data-testid="button-add-course">
+                  <Plus className="h-4 w-4" />
+                  Add Course
+                </Button>
+              )}
+            </div>
           </div>
-          <Select value={programFilter} onValueChange={setProgramFilter}>
-            <SelectTrigger className="w-full sm:w-64" data-testid="select-program-filter">
-              <SelectValue placeholder="Filter by program" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Programs</SelectItem>
-              {programs.map((p) => (
-                <SelectItem key={p} value={p}>
-                  {p}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          {canManageCourses && (
-            <Button onClick={openCreateDialog} className="gap-2" data-testid="button-add-course">
-              <Plus className="h-4 w-4" />
-              Add Course
-            </Button>
+
+          {showFilters && (
+            <Card className="bg-muted/30 border-[#243F76]/5 dark:border-white/5 animate-in slide-in-from-top-2 duration-200">
+              <CardContent className="p-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {!isAdmin && (
+                    <div className="space-y-1.5">
+                      <Label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">Department</Label>
+                      <Select
+                        value={departmentFilter}
+                        onValueChange={(v) => {
+                          setDepartmentFilter(v);
+                          setProgramFilter("all");
+                        }}
+                      >
+                        <SelectTrigger className="bg-white dark:bg-zinc-950 border-[#243F76]/10 h-10" data-testid="select-department-filter">
+                          <SelectValue placeholder="All Departments" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="all">All Departments</SelectItem>
+                          {availableDepartments.map((d) => (
+                            <SelectItem key={d} value={d}>
+                              {d}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">Program</Label>
+                    <Select value={programFilter} onValueChange={setProgramFilter}>
+                      <SelectTrigger className="bg-white dark:bg-zinc-950 border-[#243F76]/10 h-10" data-testid="select-program-filter">
+                        <SelectValue placeholder="Filter by program" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Programs</SelectItem>
+                        {filteredPrograms.map((p) => (
+                          <SelectItem key={p} value={p}>
+                            {p}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {(departmentFilter !== "all" || programFilter !== "all") && (
+            <div className="flex flex-wrap gap-2 px-1">
+              {departmentFilter !== "all" && (
+                <Badge variant="secondary" className="gap-1 cursor-pointer hover:bg-muted" onClick={() => setDepartmentFilter("all")}>
+                  Dept: {departmentFilter}
+                  <X className="h-3 w-3" />
+                </Badge>
+              )}
+              {programFilter !== "all" && (
+                <Badge variant="secondary" className="gap-1 cursor-pointer hover:bg-muted" onClick={() => setProgramFilter("all")}>
+                  Program: {programFilter}
+                  <X className="h-3 w-3" />
+                </Badge>
+              )}
+            </div>
           )}
         </div>
 
@@ -438,98 +543,127 @@ export function CoursesPage() {
           </div>
         )}
 
-        <Card>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-24">Code</TableHead>
-                  <TableHead>Course Name</TableHead>
-                  <TableHead className="hidden md:table-cell">Program</TableHead>
-                  <TableHead className="hidden lg:table-cell">Instructor</TableHead>
-                  <TableHead className="w-20 text-center">Credits</TableHead>
-                  <TableHead className="w-24 text-center">Syllabus</TableHead>
-                  {canManageCourses && <TableHead className="w-24 text-right">Actions</TableHead>}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {filteredCourses.map((course) => (
-                  <TableRow
-                    key={course.id}
-                    data-testid={`row-course-${course.id}`}
-                    className="cursor-pointer hover:bg-muted/50"
-                    onClick={() => openCourseDetails(course)}
-                  >
-                    <TableCell className="font-mono text-sm">{course.code}</TableCell>
-                    <TableCell>
-                      <div>
-                        <p className="font-medium">{course.name}</p>
-                        <p className="text-sm text-muted-foreground md:hidden">
-                          {course.program}
-                        </p>
-                      </div>
-                    </TableCell>
-                    <TableCell className="hidden md:table-cell text-muted-foreground">
-                      {course.program}
-                    </TableCell>
-                    <TableCell className="hidden lg:table-cell text-muted-foreground">
-                      {course.instructor}
-                    </TableCell>
-                    <TableCell className="text-center">{course.credits}</TableCell>
-                    <TableCell className="text-center">
-                      {course.syllabus ? (
-                        <Badge variant="secondary" className="gap-1">
-                          <FileText className="h-3 w-3" />
-                          PDF
-                        </Badge>
-                      ) : (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleUploadSyllabus(course.id);
-                          }}
-                          data-testid={`button-upload-syllabus-${course.id}`}
-                        >
-                          <Upload className="h-4 w-4" />
-                        </Button>
-                      )}
-                    </TableCell>
-                    {canManageCourses && (
-                      <TableCell className="text-right">
-                        <div className="flex justify-end gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openEditDialog(course);
-                            }}
-                            data-testid={`button-edit-course-${course.id}`}
-                          >
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              handleDelete(course.id);
-                            }}
-                            data-testid={`button-delete-course-${course.id}`}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+        <div className="space-y-8">
+          {Object.entries(
+            filteredCourses.reduce((acc, course) => {
+              let dept = "Other";
+              for (const [d, progs] of Object.entries(departmentPrograms)) {
+                if (progs.includes(course.program)) {
+                  dept = d;
+                  break;
+                }
+              }
+              if (!acc[dept]) acc[dept] = {};
+              if (!acc[dept][course.program]) acc[dept][course.program] = [];
+              acc[dept][course.program].push(course);
+              return acc;
+            }, {} as Record<string, Record<string, Course[]>>))
+            .sort(([deptA], [deptB]) => deptA.localeCompare(deptB))
+            .map(([department, programsInDept]) => (
+              <Card key={department} className="bg-white/50 dark:bg-card/50 border-[#243F76]/10 dark:border-white/10 shadow-sm overflow-hidden rounded-2xl">
+                <div className="px-6 py-4 bg-muted/20 border-b border-[#243F76]/5 dark:border-white/5">
+                  <h3 className="text-sm font-bold text-[#1A2E56] dark:text-white uppercase tracking-wider flex items-center gap-2">
+                    <Users className="h-4 w-4 text-[#106bc6]" />
+                    {department}
+                  </h3>
+                </div>
+                <CardContent className="p-6 space-y-8">
+                  {Object.entries(programsInDept)
+                    .sort(([progA], [progB]) => progA.localeCompare(progB))
+                    .map(([programName, coursesInProg]) => (
+                      <div key={programName} className="space-y-3">
+                        <div className="flex items-center gap-2 px-1">
+                          <div className="h-2 w-2 rounded-full bg-[#106bc6]" />
+                          <h4 className="text-sm font-semibold text-[#1A2E56] dark:text-gray-200">{programName}</h4>
+                          <Badge variant="outline" className="ml-auto text-[10px] font-normal opacity-70">
+                            {coursesInProg.length} Courses
+                          </Badge>
                         </div>
-                      </TableCell>
-                    )}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
+
+                        <div className="rounded-xl border border-[#243F76]/5 dark:border-white/5 overflow-hidden bg-white dark:bg-zinc-950 shadow-sm">
+                          <Table>
+                            <TableHeader className="bg-muted/30">
+                              <TableRow className="hover:bg-transparent border-b-[#243F76]/5">
+                                <TableHead className="h-9 text-[10px] py-0 w-24">Code</TableHead>
+                                <TableHead className="h-9 text-[10px] py-0">Course Name</TableHead>
+                                <TableHead className="h-9 text-[10px] py-0 hidden lg:table-cell">Instructor</TableHead>
+                                <TableHead className="h-9 text-[10px] py-0 w-20 text-center">Credits</TableHead>
+                                <TableHead className="h-9 text-[10px] py-0 w-24 text-center">Resources</TableHead>
+                                {canManageCourses && <TableHead className="h-9 text-[10px] py-0 w-24 text-right">Actions</TableHead>}
+                              </TableRow>
+                            </TableHeader>
+                            <TableBody>
+                              {coursesInProg.map((course) => (
+                                <TableRow
+                                  key={course.id}
+                                  data-testid={`row-course-${course.id}`}
+                                  className="cursor-pointer hover:bg-muted/40 transition-colors border-b-[#243F76]/5 last:border-0"
+                                  onClick={() => openCourseDetails(course)}
+                                >
+                                  <TableCell className="font-mono text-xs py-2.5">{course.code}</TableCell>
+                                  <TableCell className="py-2.5">
+                                    <p className="text-sm font-medium text-[#1A2E56] dark:text-gray-300">{course.name}</p>
+                                  </TableCell>
+                                  <TableCell className="hidden lg:table-cell text-xs text-muted-foreground py-2.5">
+                                    {course.instructor}
+                                  </TableCell>
+                                  <TableCell className="text-center text-sm py-2.5 font-medium">{course.credits}</TableCell>
+                                  <TableCell className="text-center py-2.5">
+                                    <div className="flex justify-center">
+                                      {((course.syllabus ? 1 : 0) + (course.resources?.length || 0)) > 0 ? (
+                                        <Badge
+                                          variant="secondary"
+                                          className="gap-1 h-6 px-1.5 bg-[#106bc6]/5 text-[#106bc6] border-[#106bc6]/10 font-bold text-[10px]"
+                                        >
+                                          <FileText className="h-3 w-3" />
+                                          {(course.syllabus ? 1 : 0) + (course.resources?.length || 0)}
+                                        </Badge>
+                                      ) : (
+                                        <div className="text-muted-foreground/30 italic text-[10px]">None</div>
+                                      )}
+                                    </div>
+                                  </TableCell>
+                                  {canManageCourses && (
+                                    <TableCell className="text-right py-2.5">
+                                      <div className="flex justify-end gap-1">
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          className="h-7 w-7"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            openEditDialog(course);
+                                          }}
+                                          data-testid={`button-edit-course-${course.id}`}
+                                        >
+                                          <Edit className="h-3.5 w-3.5" />
+                                        </Button>
+                                        <Button
+                                          variant="ghost"
+                                          size="icon"
+                                          className="h-7 w-7 text-destructive hover:bg-destructive/10"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleDelete(course.id);
+                                          }}
+                                          data-testid={`button-delete-course-${course.id}`}
+                                        >
+                                          <Trash2 className="h-3.5 w-3.5" />
+                                        </Button>
+                                      </div>
+                                    </TableCell>
+                                  )}
+                                </TableRow>
+                              ))}
+                            </TableBody>
+                          </Table>
+                        </div>
+                      </div>
+                    ))}
+                </CardContent>
+              </Card>
+            ))}
+        </div>
 
         {filteredCourses.length === 0 && (
           <Card>
@@ -541,7 +675,7 @@ export function CoursesPage() {
       </div>
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>
               {isEditing ? "Edit Course" : "Create New Course"}
@@ -675,6 +809,78 @@ export function CoursesPage() {
                 )}
               </div>
             </div>
+
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <Label>Additional Resources</Label>
+                <div className="flex gap-2">
+                  <Button type="button" variant="outline" size="sm" onClick={() => addResource('file')} className="h-7 text-[10px] gap-1">
+                    <Plus className="h-3 w-3" /> Add File
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" onClick={() => addResource('link')} className="h-7 text-[10px] gap-1">
+                    <Plus className="h-3 w-3" /> Add Link
+                  </Button>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {resources.map((res, index) => (
+                  <div key={index} className="flex gap-2 items-start bg-muted/30 p-3 rounded-lg border border-dashed border-[#243F76]/10">
+                    <div className="flex-1 space-y-2">
+                      <Input
+                        placeholder={res.type === 'file' ? "Resource Name (e.g., Assignment 1)" : "Link Title (e.g., References)"}
+                        value={res.name}
+                        onChange={(e) => updateResource(index, 'name', e.target.value)}
+                        className="h-8 text-sm"
+                      />
+                      {res.type === 'file' ? (
+                        <div className="flex items-center gap-2">
+                          <Input
+                            placeholder="Filename (click to upload)"
+                            value={res.url}
+                            readOnly
+                            className="h-8 text-sm bg-muted/20 flex-1"
+                          />
+                          <label className="cursor-pointer bg-primary/10 hover:bg-primary/20 text-primary text-[10px] h-8 px-2 rounded flex items-center justify-center transition-colors">
+                            <Upload className="h-3 w-3 mr-1" />
+                            UPLOAD
+                            <input
+                              type="file"
+                              className="hidden"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0];
+                                if (file) updateResource(index, 'url', file.name);
+                              }}
+                            />
+                          </label>
+                        </div>
+                      ) : (
+                        <Input
+                          placeholder="URL (https://...)"
+                          value={res.url}
+                          onChange={(e) => updateResource(index, 'url', e.target.value)}
+                          className="h-8 text-sm"
+                        />
+                      )}
+                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-destructive"
+                      onClick={() => removeResource(index)}
+                    >
+                      <X className="h-4 w-4" />
+                    </Button>
+                  </div>
+                ))}
+                {resources.length === 0 && (
+                  <p className="text-[10px] text-muted-foreground text-center py-2 border border-dashed rounded-lg">
+                    Add extra materials like reference books, assignment files or useful links.
+                  </p>
+                )}
+              </div>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setIsDialogOpen(false)}>
@@ -758,17 +964,48 @@ export function CoursesPage() {
                   {selectedCourseForSheet.description || "No description available."}
                 </p>
               </div>
+              {(selectedCourseForSheet.syllabus || (selectedCourseForSheet.resources && selectedCourseForSheet.resources.length > 0)) && (
+                <div className="space-y-4 pt-2">
+                  <h4 className="font-medium text-sm flex items-center gap-2">
+                    <BookOpen className="h-4 w-4 text-[#106bc6]" />
+                    Course Materials
+                  </h4>
+                  <div className="grid gap-3">
+                    {/* Syllabus (Primary Resource) */}
+                    {selectedCourseForSheet.syllabus && (
+                      <div className="flex items-center justify-between p-3 border rounded-xl bg-blue-50/50 dark:bg-blue-900/10 border-blue-200/50 dark:border-blue-800/30 hover:border-[#106bc6]/40 transition-all group">
+                        <div className="flex items-center gap-3 overflow-hidden">
+                          <div className="p-2 rounded-lg bg-[#106bc6] text-white shadow-sm">
+                            <FileText className="h-4 w-4" />
+                          </div>
+                          <div className="overflow-hidden">
+                            <p className="text-sm font-bold text-[#1A2E56] dark:text-gray-100 truncate">Course Syllabus</p>
+                            <p className="text-[10px] text-muted-foreground truncate">{selectedCourseForSheet.syllabus}</p>
+                          </div>
+                        </div>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-[#106bc6]">
+                          <Upload className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    )}
 
-              {selectedCourseForSheet.syllabus && (
-                <div className="p-4 border rounded-lg bg-muted/30">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <FileText className="h-4 w-4 text-primary" />
-                      <span className="font-medium text-sm">Syllabus.pdf</span>
-                    </div>
-                    <Button variant="outline" size="sm" className="h-8">
-                      Download
-                    </Button>
+                    {/* Additional Resources */}
+                    {selectedCourseForSheet.resources?.map((res, idx) => (
+                      <div key={idx} className="flex items-center justify-between p-3 border rounded-xl bg-white dark:bg-zinc-900 border-[#243F76]/5 dark:border-white/5 hover:border-[#106bc6]/20 transition-all group">
+                        <div className="flex items-center gap-3 overflow-hidden">
+                          <div className={`p-2 rounded-lg ${res.type === 'file' ? 'bg-indigo-500/10 text-indigo-600' : 'bg-green-500/10 text-green-600'}`}>
+                            {res.type === 'file' ? <FileText className="h-4 w-4" /> : <LinkIcon className="h-4 w-4" />}
+                          </div>
+                          <div className="overflow-hidden">
+                            <p className="text-sm font-semibold text-[#1A2E56] dark:text-gray-200 truncate">{res.name}</p>
+                            <p className="text-[10px] text-muted-foreground truncate">{res.url}</p>
+                          </div>
+                        </div>
+                        <Button variant="ghost" size="icon" className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity">
+                          {res.type === 'link' ? <ExternalLink className="h-4 w-4" /> : <Upload className="h-4 w-4" />}
+                        </Button>
+                      </div>
+                    ))}
                   </div>
                 </div>
               )}

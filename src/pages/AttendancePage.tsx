@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Search, Download, Check, X, Calendar, Users, Plus } from "lucide-react";
+import { Search, Download, Check, X, Calendar, Users, Plus, Filter } from "lucide-react";
 import { MainLayout } from "@/components/MainLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -20,7 +21,6 @@ import {
   DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Table,
@@ -37,7 +37,7 @@ import { useAuth } from "@/lib/auth-context";
 // todo: remove mock functionality
 interface AttendanceRecord {
   id: string;
-  personId: string;
+  User_Id: string;
   personName: string;
   course?: string;
   department?: string;
@@ -46,25 +46,25 @@ interface AttendanceRecord {
 }
 
 const mockStudentAttendance: AttendanceRecord[] = [
-  { id: "1", personId: "STU2024001", personName: "Emily Parker", course: "CS101", date: "2025-12-15", status: "present" },
-  { id: "2", personId: "STU2024002", personName: "James Wilson", course: "MBA501", date: "2025-12-15", status: "present" },
-  { id: "3", personId: "STU2023015", personName: "Robert Lee", course: "ME301", date: "2025-12-15", status: "absent" },
-  { id: "4", personId: "STU2024001", personName: "Emily Parker", course: "CS201", date: "2025-12-15", status: "late" },
-  { id: "5", personId: "STU2024003", personName: "Sarah Brown", course: "CS101", date: "2025-12-15", status: "present" },
-  { id: "6", personId: "STU2024004", personName: "Michael Davis", course: "CS101", date: "2025-12-15", status: "present" },
-  { id: "7", personId: "STU2024001", personName: "Emily Parker", course: "CS101", date: "2025-12-14", status: "present" },
-  { id: "8", personId: "STU2024002", personName: "James Wilson", course: "MBA501", date: "2025-12-14", status: "late" },
+  { id: "1", User_Id: "STU2024001", personName: "Emily Parker", course: "CS101", date: "2025-12-15", status: "present" },
+  { id: "2", User_Id: "STU2024002", personName: "James Wilson", course: "MBA501", date: "2025-12-15", status: "present" },
+  { id: "3", User_Id: "STU2023015", personName: "Robert Lee", course: "ME301", date: "2025-12-15", status: "absent" },
+  { id: "4", User_Id: "STU2024001", personName: "Emily Parker", course: "CS201", date: "2025-12-15", status: "late" },
+  { id: "5", User_Id: "STU2024003", personName: "Sarah Brown", course: "CS101", date: "2025-12-15", status: "present" },
+  { id: "6", User_Id: "STU2024004", personName: "Michael Davis", course: "CS101", date: "2025-12-15", status: "present" },
+  { id: "7", User_Id: "STU2024001", personName: "Emily Parker", course: "CS101", date: "2025-12-14", status: "present" },
+  { id: "8", User_Id: "STU2024002", personName: "James Wilson", course: "MBA501", date: "2025-12-14", status: "late" },
 ];
 
 const mockStaffAttendance: AttendanceRecord[] = [
-  { id: "s1", personId: "FAC001", personName: "Prof. Michael Chen", department: "Computer Science", date: "2025-12-15", status: "present" },
-  { id: "s2", personId: "FAC002", personName: "Dr. Lisa Wang", department: "Computer Science", date: "2025-12-15", status: "present" },
-  { id: "s3", personId: "FAC003", personName: "Prof. James Wilson", department: "Business", date: "2025-12-15", status: "late" },
-  { id: "s4", personId: "FAC004", personName: "Dr. Robert Lee", department: "Mechanical Engineering", date: "2025-12-15", status: "present" },
-  { id: "s5", personId: "STF001", personName: "Mary Johnson", department: "Administration", date: "2025-12-15", status: "present" },
-  { id: "s6", personId: "STF002", personName: "Tom Adams", department: "IT Support", date: "2025-12-15", status: "absent" },
-  { id: "s7", personId: "FAC001", personName: "Prof. Michael Chen", department: "Computer Science", date: "2025-12-14", status: "present" },
-  { id: "s8", personId: "FAC002", personName: "Dr. Lisa Wang", department: "Computer Science", date: "2025-12-14", status: "present" },
+  { id: "s1", User_Id: "FAC001", personName: "Prof. Michael Chen", department: "Computer Science", date: "2025-12-15", status: "present" },
+  { id: "s2", User_Id: "FAC002", personName: "Dr. Lisa Wang", department: "Computer Science", date: "2025-12-15", status: "present" },
+  { id: "s3", User_Id: "FAC003", personName: "Prof. James Wilson", department: "Business", date: "2025-12-15", status: "late" },
+  { id: "s4", User_Id: "FAC004", personName: "Dr. Robert Lee", department: "Mechanical Engineering", date: "2025-12-15", status: "present" },
+  { id: "s5", User_Id: "STF001", personName: "Mary Johnson", department: "Administration", date: "2025-12-15", status: "present" },
+  { id: "s6", User_Id: "STF002", personName: "Tom Adams", department: "IT Support", date: "2025-12-15", status: "absent" },
+  { id: "s7", User_Id: "FAC001", personName: "Prof. Michael Chen", department: "Computer Science", date: "2025-12-14", status: "present" },
+  { id: "s8", User_Id: "FAC002", personName: "Dr. Lisa Wang", department: "Computer Science", date: "2025-12-14", status: "present" },
 ];
 
 interface LeaveRequest {
@@ -89,23 +89,23 @@ const departments = ["Computer Science", "Business", "Mechanical Engineering", "
 
 // Mock student list for adding new attendance
 const mockStudentList = [
-  { id: "STU2024001", name: "Emily Parker", course: "CS101" },
-  { id: "STU2024002", name: "James Wilson", course: "MBA501" },
-  { id: "STU2024003", name: "Sarah Brown", course: "CS101" },
-  { id: "STU2024004", name: "Michael Davis", course: "CS101" },
-  { id: "STU2023015", name: "Robert Lee", course: "ME301" },
-  { id: "STU2024005", name: "Jennifer Martinez", course: "CS201" },
-  { id: "STU2024006", name: " David Anderson", course: "CS101" },
+  { User_Id: "STU2024001", name: "Emily Parker", course: "CS101" },
+  { User_Id: "STU2024002", name: "James Wilson", course: "MBA501" },
+  { User_Id: "STU2024003", name: "Sarah Brown", course: "CS101" },
+  { User_Id: "STU2024004", name: "Michael Davis", course: "CS101" },
+  { User_Id: "STU2023015", name: "Robert Lee", course: "ME301" },
+  { User_Id: "STU2024005", name: "Jennifer Martinez", course: "CS201" },
+  { User_Id: "STU2024006", name: " David Anderson", course: "CS101" },
 ];
 
 // Mock staff list for marking staff attendance
 const mockStaffList = [
-  { id: "FAC001", name: "Prof. Michael Chen", department: "Computer Science" },
-  { id: "FAC002", name: "Dr. Lisa Wang", department: "Computer Science" },
-  { id: "FAC003", name: "Prof. James Wilson", department: "Business" },
-  { id: "FAC004", name: "Dr. Robert Lee", department: "Mechanical Engineering" },
-  { id: "STF001", name: "Mary Johnson", department: "Administration" },
-  { id: "STF002", name: "Tom Adams", department: "IT Support" },
+  { User_Id: "FAC001", name: "Prof. Michael Chen", department: "Computer Science" },
+  { User_Id: "FAC002", name: "Dr. Lisa Wang", department: "Computer Science" },
+  { User_Id: "FAC003", name: "Prof. James Wilson", department: "Business" },
+  { User_Id: "FAC004", name: "Dr. Robert Lee", department: "Mechanical Engineering" },
+  { User_Id: "STF001", name: "Mary Johnson", department: "Administration" },
+  { User_Id: "STF002", name: "Tom Adams", department: "IT Support" },
 ];
 
 const statusColors = {
@@ -131,6 +131,7 @@ export function AttendancePage() {
   const [attendanceDate, setAttendanceDate] = useState(new Date().toISOString().split('T')[0]);
   const [studentAttendanceMap, setStudentAttendanceMap] = useState<Record<string, "present" | "absent" | "late">>({});
   const [staffAttendanceMap, setStaffAttendanceMap] = useState<Record<string, "present" | "absent" | "late">>({});
+  const [showFilters, setShowFilters] = useState(false);
 
   // State for full-page marking mode
   const [isInMarkingMode, setIsInMarkingMode] = useState(false);
@@ -141,7 +142,7 @@ export function AttendancePage() {
   const userRole = user?.role || "student";
   const isSuperAdmin = userRole === "super_admin";
   const isAdmin = userRole === "admin";
-  const isStaff = userRole === "staff";
+  const isStaff = userRole === "staff" || userRole === "teacher";
   const isStudent = userRole === "student";
 
   // Staff can only see their assigned courses
@@ -160,7 +161,7 @@ export function AttendancePage() {
     let filtered = studentRecords.filter((r) => {
       const matchesSearch =
         r.personName.toLowerCase().includes(search.toLowerCase()) ||
-        r.personId.toLowerCase().includes(search.toLowerCase());
+        r.User_Id.toLowerCase().includes(search.toLowerCase());
       const matchesCourse = courseFilter === "all" || r.course === courseFilter;
       const matchesDate = !dateFilter || r.date === dateFilter;
       return matchesSearch && matchesCourse && matchesDate;
@@ -183,7 +184,7 @@ export function AttendancePage() {
     return staffRecords.filter((r) => {
       const matchesSearch =
         r.personName.toLowerCase().includes(search.toLowerCase()) ||
-        r.personId.toLowerCase().includes(search.toLowerCase());
+        r.User_Id.toLowerCase().includes(search.toLowerCase());
       const matchesDepartment = departmentFilter === "all" || r.department === departmentFilter;
       const matchesDate = !dateFilter || r.date === dateFilter;
       return matchesSearch && matchesDepartment && matchesDate;
@@ -240,11 +241,11 @@ export function AttendancePage() {
 
   const handleSaveMarkedAttendance = () => {
     if (markingType === "student") {
-      const newRecords: AttendanceRecord[] = Object.entries(studentAttendanceMap).map(([studentId, status]) => {
-        const student = mockStudentList.find(s => s.id === studentId);
+      const newRecords: AttendanceRecord[] = Object.entries(studentAttendanceMap).map(([userId, status]) => {
+        const student = mockStudentList.find(s => s.User_Id === userId);
         return {
-          id: `${studentId}-${attendanceDate}-${Date.now()}`,
-          personId: studentId,
+          id: `${userId}-${attendanceDate}-${Date.now()}`,
+          User_Id: userId,
           personName: student?.name || "Unknown",
           course: selectedCourse,
           date: attendanceDate,
@@ -255,11 +256,11 @@ export function AttendancePage() {
       setStudentRecords(prev => [...prev, ...newRecords]);
       toast({ title: `Attendance marked for ${newRecords.length} students` });
     } else if (markingType === "staff") {
-      const newRecords: AttendanceRecord[] = Object.entries(staffAttendanceMap).map(([staffId, status]) => {
-        const staff = mockStaffList.find(s => s.id === staffId);
+      const newRecords: AttendanceRecord[] = Object.entries(staffAttendanceMap).map(([userId, status]) => {
+        const staff = mockStaffList.find(s => s.User_Id === userId);
         return {
-          id: `${staffId}-${attendanceDate}-${Date.now()}`,
-          personId: staffId,
+          id: `${userId}-${attendanceDate}-${Date.now()}`,
+          User_Id: userId,
           personName: staff?.name || "Unknown",
           department: staff?.department,
           date: attendanceDate,
@@ -285,30 +286,30 @@ export function AttendancePage() {
       const allStudents = mockStudentList.filter(s => s.course === selectedCourse);
       const newMap: Record<string, "present" | "absent" | "late"> = {};
       allStudents.forEach(student => {
-        newMap[student.id] = status;
+        newMap[student.User_Id] = status;
       });
       setStudentAttendanceMap(newMap);
     } else if (markingType === "staff") {
       const allStaff = mockStaffList.filter(s => s.department === selectedDepartment);
       const newMap: Record<string, "present" | "absent" | "late"> = {};
       allStaff.forEach(staff => {
-        newMap[staff.id] = status;
+        newMap[staff.User_Id] = status;
       });
       setStaffAttendanceMap(newMap);
     }
   };
 
-  const toggleStudentAttendance = (studentId: string, status: "present" | "absent" | "late") => {
+  const toggleStudentAttendance = (userId: string, status: "present" | "absent" | "late") => {
     setStudentAttendanceMap(prev => ({
       ...prev,
-      [studentId]: status,
+      [userId]: status,
     }));
   };
 
-  const toggleStaffAttendance = (staffId: string, status: "present" | "absent" | "late") => {
+  const toggleStaffAttendance = (userId: string, status: "present" | "absent" | "late") => {
     setStaffAttendanceMap(prev => ({
       ...prev,
-      [staffId]: status,
+      [userId]: status,
     }));
   };
 
@@ -420,18 +421,18 @@ export function AttendancePage() {
                 <TableHeader>
                   <TableRow>
                     <TableHead className="w-16">No.</TableHead>
-                    <TableHead className="w-32">{markingType === "student" ? "Student ID" : "Staff ID"}</TableHead>
+                    <TableHead className="w-32">User ID</TableHead>
                     <TableHead>Name</TableHead>
                     <TableHead className="w-80">Mark Attendance</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {listToDisplay.map((person, index) => {
-                    const currentStatus = attendanceMap[person.id];
+                    const currentStatus = attendanceMap[person.User_Id];
                     return (
-                      <TableRow key={person.id}>
+                      <TableRow key={person.User_Id}>
                         <TableCell className="font-medium">{index + 1}</TableCell>
-                        <TableCell className="font-mono text-sm">{person.id}</TableCell>
+                        <TableCell className="font-mono text-sm">{person.User_Id}</TableCell>
                         <TableCell className="font-medium">{person.name}</TableCell>
                         <TableCell>
                           <div className="flex gap-2">
@@ -440,7 +441,7 @@ export function AttendancePage() {
                               variant={currentStatus === "present" ? "default" : "outline"}
                               onClick={() => {
                                 const toggle = markingType === "student" ? toggleStudentAttendance : toggleStaffAttendance;
-                                toggle(person.id, "present");
+                                toggle(person.User_Id, "present");
                               }}
                               className="flex-1">
                               <Check className="h-4 w-4 mr-1" />
@@ -451,7 +452,7 @@ export function AttendancePage() {
                               variant={currentStatus === "absent" ? "destructive" : "outline"}
                               onClick={() => {
                                 const toggle = markingType === "student" ? toggleStudentAttendance : toggleStaffAttendance;
-                                toggle(person.id, "absent");
+                                toggle(person.User_Id, "absent");
                               }}
                               className="flex-1">
                               <X className="h-4 w-4 mr-1" />
@@ -462,7 +463,7 @@ export function AttendancePage() {
                               variant={currentStatus === "late" ? "secondary" : "outline"}
                               onClick={() => {
                                 const toggle = markingType === "student" ? toggleStudentAttendance : toggleStaffAttendance;
-                                toggle(person.id, "late");
+                                toggle(person.User_Id, "late");
                               }}
                               className="flex-1">
                               Late
@@ -622,78 +623,127 @@ export function AttendancePage() {
                   </div>
 
                   {/* Filters */}
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-                    <div className="relative">
+                  <div className="flex flex-col sm:flex-row gap-4 items-center">
+                    <div className="relative flex-1 w-full">
                       <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                       <Input
                         placeholder="Search by name or ID..."
                         value={search}
                         onChange={(e) => setSearch(e.target.value)}
-                        className="pl-9"
+                        className="pl-9 h-11 bg-white dark:bg-zinc-950 border-[#243F76]/10 dark:border-white/10 shadow-sm"
                       />
                     </div>
-                    {activeTab === "students" ? (
-                      <Select value={courseFilter} onValueChange={setCourseFilter}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Filter by course" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">All Courses</SelectItem>
-                          {(isStaff ? staffAssignedCourses : courses).map((c) => (
-                            <SelectItem key={c} value={c}>{c}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    ) : (
-                      <Select
-                        value={isAdmin ? user?.department : departmentFilter}
-                        onValueChange={setDepartmentFilter}
-                        disabled={isAdmin}
+
+                    <div className="flex items-center gap-2 w-full sm:w-auto">
+                      <Button
+                        variant={showFilters ? "secondary" : "outline"}
+                        size="icon"
+                        onClick={() => setShowFilters(!showFilters)}
+                        className={`h-11 w-11 shrink-0 ${showFilters ? 'bg-primary/10 text-primary border-primary/20' : 'border-[#243F76]/10 dark:border-white/10'}`}
+                        title="Filter Options"
+                        data-testid="button-toggle-filters"
                       >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Filter by department" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="all">All Departments</SelectItem>
-                          {departments
-                            .filter(d => isSuperAdmin || d === user?.department)
-                            .map((d) => (
-                              <SelectItem key={d} value={d}>{d}</SelectItem>
-                            ))}
-                        </SelectContent>
-                      </Select>
-                    )}
-                    <Input
-                      type="date"
-                      value={dateFilter}
-                      onChange={(e) => setDateFilter(e.target.value)}
-                      placeholder="Filter by date"
-                    />
-                    <div className="flex gap-2">
-                      {((canEditStudents && activeTab === "students") || (canEditStaff && activeTab === "staff")) && (
-                        <>
-                          {isEditing ? (
-                            <>
-                              <Button onClick={handleSave} size="sm" className="flex-1">
-                                Save Changes
-                              </Button>
-                              <Button variant="outline" size="sm" onClick={() => setIsEditing(false)}>
-                                Cancel
-                              </Button>
-                            </>
-                          ) : (
-                            <Button variant="outline" onClick={() => setIsEditing(true)} size="sm" className="flex-1">
-                              Edit Mode
-                            </Button>
-                          )}
-                        </>
-                      )}
-                      <Button variant="outline" onClick={handleExport} size="sm" className="gap-2">
-                        <Download className="h-4 w-4" />
-                        Export
+                        <Filter className="h-5 w-5" />
                       </Button>
+
+                      <Button variant="outline" onClick={handleExport} className="h-11 px-4 gap-2 border-[#243F76]/10 dark:border-white/10">
+                        <Download className="h-4 w-4" />
+                        <span className="hidden lg:inline">Export</span>
+                      </Button>
+
+                      {((canEditStudents && activeTab === "students") || (canEditStaff && activeTab === "staff")) && (
+                        <Button
+                          variant={isEditing ? "default" : "outline"}
+                          onClick={() => setIsEditing(!isEditing)}
+                          className={`h-11 px-4 ${isEditing ? 'bg-primary ring-2 ring-primary/20' : 'border-[#243F76]/10 dark:border-white/10'}`}
+                        >
+                          {isEditing ? "Finish Editing" : "Edit Mode"}
+                        </Button>
+                      )}
                     </div>
                   </div>
+
+                  {showFilters && (
+                    <Card className="bg-muted/30 border-[#243F76]/5 dark:border-white/5 animate-in slide-in-from-top-2 duration-200">
+                      <CardContent className="p-4 pt-0">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-4">
+                          {activeTab === "students" ? (
+                            <div className="space-y-1.5">
+                              <Label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">Course</Label>
+                              <Select value={courseFilter} onValueChange={setCourseFilter}>
+                                <SelectTrigger className="bg-white dark:bg-zinc-950 border-[#243F76]/10 h-10">
+                                  <SelectValue placeholder="Select Course" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="all">All Courses</SelectItem>
+                                  {(isStaff ? staffAssignedCourses : courses).map((c) => (
+                                    <SelectItem key={c} value={c}>{c}</SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          ) : (
+                            <div className="space-y-1.5">
+                              <Label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">Department</Label>
+                              <Select
+                                value={isAdmin ? user?.department : departmentFilter}
+                                onValueChange={setDepartmentFilter}
+                                disabled={isAdmin}
+                              >
+                                <SelectTrigger className="bg-white dark:bg-zinc-950 border-[#243F76]/10 h-10">
+                                  <SelectValue placeholder="Select Department" />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  <SelectItem value="all">All Departments</SelectItem>
+                                  {departments
+                                    .filter(d => isSuperAdmin || d === user?.department)
+                                    .map((d) => (
+                                      <SelectItem key={d} value={d}>{d}</SelectItem>
+                                    ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+                          )}
+
+                          <div className="space-y-1.5">
+                            <Label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">Date</Label>
+                            <div className="relative">
+                              <Calendar className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                              <Input
+                                type="date"
+                                value={dateFilter}
+                                onChange={(e) => setDateFilter(e.target.value)}
+                                className="pl-9 bg-white dark:bg-zinc-950 border-[#243F76]/10 h-10"
+                              />
+                            </div>
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  )}
+
+                  {(courseFilter !== "all" || departmentFilter !== "all" || dateFilter !== new Date().toISOString().split('T')[0]) && (
+                    <div className="flex flex-wrap gap-2 px-1">
+                      {courseFilter !== "all" && activeTab === "students" && (
+                        <Badge variant="secondary" className="gap-1 cursor-pointer hover:bg-muted" onClick={() => setCourseFilter("all")}>
+                          Course: {courseFilter}
+                          <X className="h-3 w-3" />
+                        </Badge>
+                      )}
+                      {departmentFilter !== "all" && activeTab === "staff" && (
+                        <Badge variant="secondary" className="gap-1 cursor-pointer hover:bg-muted" onClick={() => setDepartmentFilter("all")}>
+                          Dept: {departmentFilter}
+                          <X className="h-3 w-3" />
+                        </Badge>
+                      )}
+                      {dateFilter !== new Date().toISOString().split('T')[0] && (
+                        <Badge variant="secondary" className="gap-1 cursor-pointer hover:bg-muted" onClick={() => setDateFilter(new Date().toISOString().split('T')[0])}>
+                          Date: {dateFilter}
+                          <X className="h-3 w-3" />
+                        </Badge>
+                      )}
+                    </div>
+                  )}
                 </div>
               </CardContent>
             </Card>
@@ -754,7 +804,7 @@ export function AttendancePage() {
                       {filteredStudentRecords.length > 0 ? (
                         filteredStudentRecords.map((record) => (
                           <TableRow key={record.id}>
-                            <TableCell className="font-mono text-sm">{record.personId}</TableCell>
+                            <TableCell className="font-mono text-sm">{record.User_Id}</TableCell>
                             <TableCell className="font-medium">{record.personName}</TableCell>
                             <TableCell>{record.course}</TableCell>
                             <TableCell className="text-muted-foreground">
@@ -811,7 +861,7 @@ export function AttendancePage() {
                       {filteredStaffRecords.length > 0 ? (
                         filteredStaffRecords.map((record) => (
                           <TableRow key={record.id}>
-                            <TableCell className="font-mono text-sm">{record.personId}</TableCell>
+                            <TableCell className="font-mono text-sm">{record.User_Id}</TableCell>
                             <TableCell className="font-medium">{record.personName}</TableCell>
                             <TableCell>{record.department}</TableCell>
                             <TableCell className="text-muted-foreground">

@@ -9,6 +9,13 @@ import {
   ClipboardList,
   Building2,
   CalendarDays,
+  CreditCard,
+  Shield,
+  Lock,
+  UserCheck,
+  Award,
+  Clock,
+  BarChart3,
 } from "lucide-react";
 import {
   Sidebar,
@@ -20,18 +27,16 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarHeader,
-  SidebarFooter,
+  useSidebar,
 } from "@/components/ui/sidebar";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { useAuth, type UserRole } from "@/lib/auth-context";
+import { useAuth } from "@/lib/auth-context";
+import { cn } from "@/lib/utils";
 
 interface NavItem {
   title: string;
   url: string;
   icon: typeof LayoutDashboard;
-  roles: UserRole[];
+  permissionId: string;
 }
 
 const navItems: NavItem[] = [
@@ -39,104 +44,93 @@ const navItems: NavItem[] = [
     title: "Dashboard",
     url: "/dashboard",
     icon: LayoutDashboard,
-    roles: ["super_admin", "admin", "staff", "student"],
+    permissionId: "dashboard_view",
   },
   {
     title: "Academic Programs",
     url: "/programs",
     icon: GraduationCap,
-    roles: ["super_admin", "admin"],
+    permissionId: "programs_view",
   },
   {
     title: "Departments",
     url: "/departments",
     icon: Building2,
-    roles: ["super_admin"],
+    permissionId: "departments_manage",
   },
   {
     title: "Courses",
     url: "/courses",
     icon: BookOpen,
-    roles: ["super_admin", "admin", "staff"],
+    permissionId: "courses_view",
   },
   {
     title: "Identity Management",
     url: "/users",
     icon: Users,
-    roles: ["super_admin", "admin"],
+    permissionId: "users_view",
   },
   {
-    title: "My Students",
-    url: "/users",
-    icon: Users,
-    roles: ["staff"],
+    title: "Groups & Orgs",
+    url: "/groups",
+    icon: Shield,
+    permissionId: "groups_manage",
+  },
+  {
+    title: "Access Control",
+    url: "/roles-permissions",
+    icon: Lock,
+    permissionId: "permissions_manage",
   },
   {
     title: "Attendance",
     url: "/attendance",
-    icon: ClipboardList,
-    roles: ["super_admin", "admin", "staff"],
+    icon: UserCheck,
+    permissionId: "attendance_view",
   },
   {
     title: "Results",
     url: "/results",
-    icon: FileText,
-    roles: ["super_admin", "admin", "staff"],
+    icon: Award,
+    permissionId: "results_view",
   },
   {
     title: "Class Routine",
     url: "/class-routine",
-    icon: ClipboardList,
-    roles: ["super_admin", "admin", "student"],
+    icon: Clock,
+    permissionId: "routine_view",
   },
   {
     title: "Reports",
     url: "/my-reports",
-    icon: FileText,
-    roles: ["student"],
+    icon: BarChart3,
+    permissionId: "results_view", // Students view reports via results_view usually
   },
   {
-    title: "Attendance",
-    url: "/student-attendance",
-    icon: ClipboardList,
-    roles: ["student"],
+    title: "Fees",
+    url: "/fees",
+    icon: CreditCard,
+    permissionId: "fees_view",
   },
   {
     title: "Academic Calendar",
     url: "/calendar",
     icon: CalendarDays,
-    roles: ["super_admin", "admin", "staff", "student"],
-  },
-  {
-    title: "Profile",
-    url: "/profile",
-    icon: User,
-    roles: ["super_admin", "admin", "staff", "student"],
+    permissionId: "calendar_view",
   },
 ];
 
-const roleLabels: Record<UserRole, string> = {
-  super_admin: "Super Admin",
-  admin: "Admin",
-  staff: "Staff Member",
-  student: "Student",
-};
-
-const roleColors: Record<UserRole, string> = {
-  super_admin: "bg-destructive text-destructive-foreground",
-  admin: "bg-primary text-primary-foreground",
-  staff: "bg-primary text-primary-foreground",
-  student: "bg-primary text-primary-foreground",
-};
+// Role constants moved to @/lib/constants
 
 export function AppSidebar() {
   const [location] = useLocation();
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
+  const { isMobile } = useSidebar();
 
   if (!user) return null;
 
   const filteredItems = navItems.filter((item) =>
-    item.roles.includes(user.role)
+    hasPermission(item.permissionId)
   );
 
   const getInitials = (name: string) => {
@@ -149,22 +143,21 @@ export function AppSidebar() {
   };
 
   return (
-    <Sidebar>
-      <SidebarHeader className="p-4 border-b border-sidebar-border">
+    <Sidebar className={cn("top-[72px] h-[calc(100svh-72px)]", isMobile && "top-0 h-svh")}>
+      <SidebarHeader className={cn("p-4 border-b border-sidebar-border", !isMobile && "hidden")}>
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary text-primary-foreground">
+          <div className="flex h-10 w-10 items-center justify-center rounded-md bg-primary text-primary-foreground ml-[5px]">
             <GraduationCap className="h-6 w-6" />
           </div>
           <div className="flex flex-col">
-            <span className="text-lg font-bold" data-testid="text-app-name">MetaHorizon</span>
-            <span className="text-xs text-muted-foreground">College Management System</span>
+            <span className="text-lg font-semibold leading-tight" data-testid="text-app-name">MetaHorizon</span>
+            <span className="text-xs text-muted-foreground leading-tight">College Management System</span>
           </div>
         </div>
       </SidebarHeader>
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Navigation</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {filteredItems.map((item) => (
@@ -185,22 +178,7 @@ export function AppSidebar() {
         </SidebarGroup>
       </SidebarContent>
 
-      <SidebarFooter className="p-4 border-t border-sidebar-border">
-        <div className="flex flex-col gap-3">
-          <Badge className={`${roleColors[user.role]} w-fit`} data-testid="badge-user-role">
-            {roleLabels[user.role]}
-          </Badge>
-          <div className="flex items-center gap-3">
-            <Avatar className="h-9 w-9">
-              <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
-            </Avatar>
-            <div className="flex flex-col flex-1 min-w-0">
-              <span className="text-sm font-medium truncate" data-testid="text-user-name">{user.name}</span>
-              <span className="text-xs text-muted-foreground truncate">{user.email}</span>
-            </div>
-          </div>
-        </div>
-      </SidebarFooter>
+
     </Sidebar>
   );
 }

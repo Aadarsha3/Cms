@@ -1,18 +1,19 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
+import { DEFAULT_ROLE_PERMISSIONS, type RolePermissions } from "./permissions";
 
-export type UserRole = "super_admin" | "admin" | "staff" | "student";
+export type UserRole = "super_admin" | "admin" | "staff" | "student" | "teacher" | "student_council_president" | "student_council_member" | "sports_committee_member";
 
 export interface AuthUser {
   id: string;
   name: string;
   email: string;
   role: UserRole;
+  subRoles?: string[];
   department?: string;
   avatarUrl?: string;
   // Staff-specific fields
   assignedCourses?: string[]; // Course codes that staff teaches
-  collegeId?: string;
-  superAdminId?: string;
+  User_Id?: string;
   // Student-specific fields
   phone?: string;
   universityId?: string;
@@ -24,6 +25,8 @@ export interface AuthUser {
   guardianContact?: string;
   guardianRelationship?: string;
   enrollmentDate?: string;
+  program?: string;
+  group?: string;
   enrolledCourses?: string[]; // Course codes student is enrolled in
 }
 
@@ -32,6 +35,9 @@ interface AuthContextType {
   isAuthenticated: boolean;
   login: (email: string, password: string) => Promise<void>;
   logout: () => void;
+  permissions: RolePermissions;
+  updatePermissions: (newPermissions: RolePermissions) => void;
+  hasPermission: (permissionId: string) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -43,7 +49,7 @@ const mockUsers: Record<string, AuthUser> = {
     name: "Dr. Sarah Johnson",
     email: "admin@college.edu",
     role: "super_admin",
-    superAdminId: "SA2024001",
+    User_Id: "SA2024001",
     department: "Administration",
   },
   "deptadmin@college.edu": {
@@ -51,7 +57,7 @@ const mockUsers: Record<string, AuthUser> = {
     name: "Prof. Alan Turing",
     email: "deptadmin@college.edu",
     role: "admin",
-    collegeId: "ADM2024002",
+    User_Id: "ADM2024002",
     department: "Computer Science",
   },
   "staff@college.edu": {
@@ -59,7 +65,7 @@ const mockUsers: Record<string, AuthUser> = {
     name: "Prof. Michael Chen",
     email: "staff@college.edu",
     role: "staff",
-    collegeId: "STF2024001",
+    User_Id: "STF2024001",
     department: "Computer Science",
     assignedCourses: ["CS101", "CS201", "CS301", "CS401", "CS501"], // Courses this staff teaches
   },
@@ -70,7 +76,7 @@ const mockUsers: Record<string, AuthUser> = {
     role: "student",
     department: "Computer Science",
     phone: "+1 555-0103",
-    collegeId: "COL2024001",
+    User_Id: "COL2024001",
     universityId: "UNI2024001",
     dateOfBirth: "2002-05-15",
     gender: "female",
@@ -80,6 +86,8 @@ const mockUsers: Record<string, AuthUser> = {
     guardianContact: "+1 555-0150",
     guardianRelationship: "Father",
     enrollmentDate: "2024-09-01",
+    program: "Bachelor of Computer Science",
+    group: "Section A",
     enrolledCourses: ["CS101", "CS201", "CS301"], // Courses student is enrolled in
   },
 };
@@ -95,6 +103,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return null;
     }
   });
+
+  const [permissions, setPermissions] = useState<RolePermissions>(() => {
+    try {
+      const stored = localStorage.getItem("rolePermissions");
+      return stored ? JSON.parse(stored) : DEFAULT_ROLE_PERMISSIONS;
+    } catch (e) {
+      return DEFAULT_ROLE_PERMISSIONS;
+    }
+  });
+
+  const updatePermissions = (newPermissions: RolePermissions) => {
+    setPermissions(newPermissions);
+    localStorage.setItem("rolePermissions", JSON.stringify(newPermissions));
+  };
+
+  const hasPermission = (permissionId: string) => {
+    if (!user) return false;
+    if (user.role === "super_admin") return true;
+
+    // Check main role permissions
+    const rolePerms = permissions[user.role] || [];
+    if (rolePerms.includes(permissionId)) return true;
+
+    // Check sub-role permissions
+    if (user.subRoles && user.subRoles.length > 0) {
+      for (const subRole of user.subRoles) {
+        const subRolePerms = permissions[subRole] || [];
+        if (subRolePerms.includes(permissionId)) return true;
+      }
+    }
+
+    return false;
+  };
 
   const login = async (email: string, _password: string) => {
     // todo: remove mock functionality - replace with real API call
@@ -114,7 +155,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated: !!user, login, logout }}>
+    <AuthContext.Provider value={{
+      user,
+      isAuthenticated: !!user,
+      login,
+      logout,
+      permissions,
+      updatePermissions,
+      hasPermission
+    }}>
       {children}
     </AuthContext.Provider>
   );

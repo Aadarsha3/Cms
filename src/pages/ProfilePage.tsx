@@ -11,18 +11,20 @@ import { ChangePasswordDialog } from "@/components/ChangePasswordDialog";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
 
-const roleLabels = {
+const roleLabels: Record<string, string> = {
   super_admin: "Super Admin",
   admin: "Admin",
   staff: "Staff Member",
   student: "Student",
+  teacher: "Teacher",
 };
 
-const roleColors = {
+const roleColors: Record<string, string> = {
   super_admin: "bg-destructive text-destructive-foreground",
   admin: "bg-primary text-primary-foreground",
   staff: "bg-primary text-primary-foreground",
   student: "bg-primary text-primary-foreground",
+  teacher: "bg-primary text-primary-foreground",
 };
 
 export function ProfilePage() {
@@ -201,17 +203,15 @@ export function ProfilePage() {
         </Card>
 
         {/* Admin/Staff ID Card */}
-        {user.role !== "student" && user.collegeId && (
+        {user.role !== "student" && user.User_Id && (
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Identification</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
-                <Label className="text-muted-foreground">
-                  {user.role === "staff" ? "Staff_Id" : "Admin_Id"}
-                </Label>
-                <p className="text-sm font-mono font-medium py-2">{user.collegeId}</p>
+                <Label className="text-muted-foreground">User ID</Label>
+                <p className="text-sm font-mono font-medium py-2">{user.User_Id}</p>
               </div>
             </CardContent>
           </Card>
@@ -225,10 +225,10 @@ export function ProfilePage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid gap-4 sm:grid-cols-2">
-                  {user.collegeId && (
+                  {user.User_Id && (
                     <div className="space-y-2">
-                      <Label className="text-muted-foreground">Student_Id</Label>
-                      <p className="text-sm font-mono font-medium py-2">{user.collegeId}</p>
+                      <Label className="text-muted-foreground">User ID</Label>
+                      <p className="text-sm font-mono font-medium py-2">{user.User_Id}</p>
                     </div>
                   )}
                   {user.universityId && (
@@ -346,17 +346,7 @@ export function ProfilePage() {
                 <p className="text-sm font-medium py-2">September 2024</p>
               </div>
             </div>
-            <div className="pt-2">
-              <Button
-                variant="outline"
-                onClick={() => setIsPasswordDialogOpen(true)}
-                className="gap-2 w-full sm:w-auto"
-                data-testid="button-change-password"
-              >
-                <Lock className="h-4 w-4" />
-                Change Password
-              </Button>
-            </div>
+
           </CardContent>
         </Card>
 

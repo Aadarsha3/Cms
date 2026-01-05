@@ -18,22 +18,35 @@ import { StudentAttendancePage } from "@/pages/StudentAttendancePage";
 import { ClassRoutinePage } from "@/pages/ClassRoutinePage";
 import { ProfilePage } from "@/pages/ProfilePage";
 import { ChangePasswordPage } from "@/pages/ChangePasswordPage";
+import { FeesPage } from "@/pages/FeesPage";
+// import { AdminFeesPage } from "@/pages/AdminFeesPage"; // Removed as it's unified
+import { GroupsPage } from "@/pages/GroupsPage";
+import { RolesPermissionsPage } from "@/pages/RolesPermissionsPage";
 import { CalendarPage } from "@/pages/CalendarPage";
+import { ActivityPage } from "@/pages/ActivityPage";
 import NotFound from "@/pages/not-found";
 
 function ProtectedRoute({
   component: Component,
-  roles
+  roles,
+  permission
 }: {
   component: React.ComponentType;
   roles?: string[];
+  permission?: string;
 }) {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated, user, hasPermission } = useAuth();
 
   if (!isAuthenticated) {
     return <Redirect to="/" />;
   }
 
+  // Check permission if provided
+  if (permission && !hasPermission(permission)) {
+    return <Redirect to={permission === "dashboard_view" ? "/login" : "/dashboard"} />;
+  }
+
+  // Check roles if provided (and no permission was checked or already passed)
   if (roles && user && !roles.includes(user.role)) {
     return <Redirect to="/dashboard" />;
   }
@@ -53,43 +66,55 @@ function Router() {
         {isAuthenticated ? <Redirect to="/dashboard" /> : <Redirect to="/login" />}
       </Route>
       <Route path="/dashboard">
-        <ProtectedRoute component={DashboardPage} />
+        <ProtectedRoute component={DashboardPage} permission="dashboard_view" />
       </Route>
       <Route path="/programs">
-        <ProtectedRoute component={ProgramsPage} roles={["super_admin", "admin"]} />
+        <ProtectedRoute component={ProgramsPage} permission="programs_view" />
       </Route>
       <Route path="/departments">
-        <ProtectedRoute component={DepartmentsPage} roles={["super_admin"]} />
+        <ProtectedRoute component={DepartmentsPage} permission="departments_manage" />
       </Route>
       <Route path="/courses">
-        <ProtectedRoute component={CoursesPage} roles={["super_admin", "admin", "staff"]} />
+        <ProtectedRoute component={CoursesPage} permission="courses_view" />
       </Route>
       <Route path="/users">
-        <ProtectedRoute component={UsersPage} roles={["super_admin", "admin", "staff"]} />
+        <ProtectedRoute component={UsersPage} permission="users_view" />
       </Route>
       <Route path="/attendance">
-        <ProtectedRoute component={AttendancePage} roles={["super_admin", "admin", "staff"]} />
+        <ProtectedRoute component={AttendancePage} permission="attendance_view" />
+      </Route>
+      <Route path="/groups">
+        <ProtectedRoute component={GroupsPage} permission="groups_manage" />
+      </Route>
+      <Route path="/roles-permissions">
+        <ProtectedRoute component={RolesPermissionsPage} permission="permissions_manage" />
       </Route>
       <Route path="/results">
-        <ProtectedRoute component={ResultsPage} roles={["super_admin", "admin", "staff"]} />
+        <ProtectedRoute component={ResultsPage} permission="results_view" />
       </Route>
       <Route path="/my-reports">
-        <ProtectedRoute component={StudentReportsPage} roles={["student"]} />
+        <ProtectedRoute component={StudentReportsPage} permission="results_view" />
       </Route>
       <Route path="/student-attendance">
-        <ProtectedRoute component={StudentAttendancePage} roles={["student"]} />
+        <ProtectedRoute component={StudentAttendancePage} permission="attendance_view" />
+      </Route>
+      <Route path="/fees">
+        <ProtectedRoute component={FeesPage} permission="fees_view" />
       </Route>
       <Route path="/class-routine">
-        <ProtectedRoute component={ClassRoutinePage} roles={["super_admin", "admin", "student"]} />
+        <ProtectedRoute component={ClassRoutinePage} permission="routine_view" />
       </Route>
       <Route path="/profile">
-        <ProtectedRoute component={ProfilePage} />
+        <ProtectedRoute component={ProfilePage} permission="profile_view" />
       </Route>
       <Route path="/change-password">
-        <ProtectedRoute component={ChangePasswordPage} />
+        <ProtectedRoute component={ChangePasswordPage} permission="password_change" />
       </Route>
       <Route path="/calendar">
-        <ProtectedRoute component={CalendarPage} />
+        <ProtectedRoute component={CalendarPage} permission="calendar_view" />
+      </Route>
+      <Route path="/activity">
+        <ProtectedRoute component={ActivityPage} permission="dashboard_view" />
       </Route>
       <Route component={NotFound} />
     </Switch >

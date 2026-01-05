@@ -60,7 +60,7 @@ export function ChangePasswordPage() {
         <MainLayout title="Security Settings">
             <div className="max-w-2xl mx-auto space-y-8">
                 <div className="flex flex-col space-y-2">
-                    <h2 className="text-3xl font-bold tracking-tight">Change Password</h2>
+                    <h2 className="text-3xl font-semibold tracking-tight">Change Password</h2>
                     <p className="text-muted-foreground">
                         Ensure your account is secure by using a strong, unique password.
                     </p>

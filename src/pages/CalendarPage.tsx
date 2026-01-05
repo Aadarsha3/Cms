@@ -36,7 +36,26 @@ interface CalendarEvent {
     time?: string;
     type: "academic" | "holiday" | "event" | "exam";
     color?: string;
+    department?: string;
+    program?: string;
 }
+
+const availableDepartments = [
+    { id: "all", label: "General / All" },
+    { id: "Computer Science", label: "Computer Science" },
+    { id: "Business Administration", label: "Business Administration" },
+    { id: "Mechanical Engineering", label: "Mechanical Engineering" },
+    { id: "Physics", label: "Physics" },
+];
+
+const availablePrograms = [
+    { id: "all", label: "All Programs", dept: "all" },
+    { id: "Bachelor of Computer Science", label: "Bachelor of Computer Science", dept: "Computer Science" },
+    { id: "Bachelor of Information Technology", label: "Bachelor of Information Technology", dept: "Computer Science" },
+    { id: "Master of Business Administration", label: "Master of Business Administration", dept: "Business Administration" },
+    { id: "Bachelor of Mechanical Engineering", label: "Bachelor of Mechanical Engineering", dept: "Mechanical Engineering" },
+    { id: "Doctor of Philosophy in Physics", label: "Doctor of Philosophy in Physics", dept: "Physics" },
+];
 
 const initialEvents: CalendarEvent[] = [
     {
@@ -149,6 +168,8 @@ export function CalendarPage() {
         time: "",
         type: "event",
         color: "#22c55e",
+        department: "all",
+        program: "all",
     });
 
     const isAdmin = user?.role === "super_admin";
@@ -168,11 +189,13 @@ export function CalendarPage() {
             time: newEvent.type === "holiday" ? undefined : newEvent.time,
             type: (newEvent.type as CalendarEvent["type"]) || "event",
             color: defaultTypeColors[(newEvent.type as CalendarEvent["type"]) || "event"],
+            department: newEvent.department,
+            program: newEvent.program,
         };
 
         setEvents([...events, event]);
         setIsDialogOpen(false);
-        setNewEvent({ title: "", description: "", location: "", time: "", type: "event", color: "#22c55e" });
+        setNewEvent({ title: "", description: "", location: "", time: "", type: "event", color: "#22c55e", department: "all", program: "all" });
         toast({ title: "Event added successfully" });
     };
 
@@ -260,6 +283,38 @@ export function CalendarPage() {
                                                     />
                                                 </div>
                                             )}
+                                            <div className="grid grid-cols-2 gap-4">
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="dept">Department</Label>
+                                                    <select
+                                                        id="dept"
+                                                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                                        value={newEvent.department}
+                                                        onChange={(e) => setNewEvent({ ...newEvent, department: e.target.value, program: "all" })}
+                                                    >
+                                                        {availableDepartments.map(dept => (
+                                                            <option key={dept.id} value={dept.id}>{dept.label}</option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+                                                <div className="grid gap-2">
+                                                    <Label htmlFor="program">Academic Program</Label>
+                                                    <select
+                                                        id="program"
+                                                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                                        value={newEvent.program}
+                                                        onChange={(e) => setNewEvent({ ...newEvent, program: e.target.value })}
+                                                        disabled={!newEvent.department || newEvent.department === "all"}
+                                                    >
+                                                        <option value="all">All Programs</option>
+                                                        {availablePrograms
+                                                            .filter(p => p.dept === newEvent.department && p.id !== "all")
+                                                            .map(prog => (
+                                                                <option key={prog.id} value={prog.id}>{prog.label}</option>
+                                                            ))}
+                                                    </select>
+                                                </div>
+                                            </div>
                                             <div className="grid gap-2">
                                                 <Label htmlFor="description">Description</Label>
                                                 <Textarea
@@ -377,6 +432,18 @@ export function CalendarPage() {
                                                 </Badge>
                                             </div>
                                             <p className="text-sm text-muted-foreground">{event.description}</p>
+                                            <div className="flex flex-wrap gap-2 pt-1">
+                                                {event.department && event.department !== "all" && (
+                                                    <Badge variant="outline" className="text-[10px] bg-primary/5 text-primary border-primary/20">
+                                                        {event.department}
+                                                    </Badge>
+                                                )}
+                                                {event.program && event.program !== "all" && (
+                                                    <Badge variant="outline" className="text-[10px] bg-secondary/5 text-secondary-foreground border-secondary/20">
+                                                        {event.program}
+                                                    </Badge>
+                                                )}
+                                            </div>
                                             {(event.time || event.location) && (
                                                 <div className="flex gap-4 text-xs text-muted-foreground pt-2">
                                                     {event.time && (
@@ -414,7 +481,7 @@ export function CalendarPage() {
                                     <div key={event.id} className="flex gap-3 items-start">
                                         <div className="flex flex-col items-center bg-muted/50 rounded-md p-2 min-w-[3.5rem] text-center">
                                             <span className="text-xs font-medium uppercase text-muted-foreground">{format(event.date, "MMM")}</span>
-                                            <span className="text-lg font-bold">{format(event.date, "d")}</span>
+                                            <span className="text-lg font-semibold">{format(event.date, "d")}</span>
                                         </div>
                                         <div>
                                             <p className="text-sm font-medium leading-none mb-1">{event.title}</p>

@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Search, Download, Edit, Save, X } from "lucide-react";
+import { Search, Download, Edit, Save, X, Filter } from "lucide-react";
 import { MainLayout } from "@/components/MainLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -26,7 +27,7 @@ import { useAuth } from "@/lib/auth-context";
 // todo: remove mock functionality
 interface ResultRecord {
   id: string;
-  studentId: string;
+  User_Id: string;
   studentName: string;
   course: string;
   courseCode: string;
@@ -38,12 +39,12 @@ interface ResultRecord {
 }
 
 const mockResults: ResultRecord[] = [
-  { id: "1", studentId: "STU2024001", studentName: "Emily Parker", course: "Introduction to Programming", courseCode: "CS101", year: "2025", semester: "Fall", grade: "A", score: 92, credits: 4 },
-  { id: "2", studentId: "STU2024001", studentName: "Emily Parker", course: "Data Structures", courseCode: "CS201", year: "2025", semester: "Fall", grade: "A-", score: 88, credits: 4 },
-  { id: "3", studentId: "STU2024002", studentName: "James Wilson", course: "Financial Management", courseCode: "MBA501", year: "2025", semester: "Fall", grade: "B+", score: 85, credits: 3 },
-  { id: "4", studentId: "STU2023015", studentName: "Robert Lee", course: "Thermodynamics", courseCode: "ME301", year: "2025", semester: "Fall", grade: "B", score: 82, credits: 4 },
-  { id: "5", studentId: "STU2024003", studentName: "Sarah Brown", course: "Introduction to Programming", courseCode: "CS101", year: "2024", semester: "Spring", grade: "A-", score: 89, credits: 4 },
-  { id: "6", studentId: "STU2024004", studentName: "Michael Davis", course: "Introduction to Programming", courseCode: "CS101", year: "2024", semester: "Fall", grade: "B+", score: 86, credits: 4 },
+  { id: "1", User_Id: "STU2024001", studentName: "Emily Parker", course: "Introduction to Programming", courseCode: "CS101", year: "2025", semester: "Fall", grade: "A", score: 92, credits: 4 },
+  { id: "2", User_Id: "STU2024001", studentName: "Emily Parker", course: "Data Structures", courseCode: "CS201", year: "2025", semester: "Fall", grade: "A-", score: 88, credits: 4 },
+  { id: "3", User_Id: "STU2024002", studentName: "James Wilson", course: "Financial Management", courseCode: "MBA501", year: "2025", semester: "Fall", grade: "B+", score: 85, credits: 3 },
+  { id: "4", User_Id: "STU2023015", studentName: "Robert Lee", course: "Thermodynamics", courseCode: "ME301", year: "2025", semester: "Fall", grade: "B", score: 82, credits: 4 },
+  { id: "5", User_Id: "STU2024003", studentName: "Sarah Brown", course: "Introduction to Programming", courseCode: "CS101", year: "2024", semester: "Spring", grade: "A-", score: 89, credits: 4 },
+  { id: "6", User_Id: "STU2024004", studentName: "Michael Davis", course: "Introduction to Programming", courseCode: "CS101", year: "2024", semester: "Fall", grade: "B+", score: 86, credits: 4 },
 ];
 
 const gradeColors: Record<string, string> = {
@@ -70,19 +71,21 @@ export function ResultsPage() {
   const userRole = user?.role || "student";
   const isSuperAdmin = userRole === "super_admin";
   const isAdmin = userRole === "admin";
-  const canEdit = isSuperAdmin || isAdmin;
+  const isStaff = userRole === "staff" || userRole === "teacher";
+  const canEdit = isSuperAdmin || isAdmin || isStaff;
   const [search, setSearch] = useState("");
   const [courseFilter, setCourseFilter] = useState("all");
   const [yearFilter, setYearFilter] = useState("all");
   const [semesterFilter, setSemesterFilter] = useState("all");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editData, setEditData] = useState({ grade: "", score: "" });
+  const [showFilters, setShowFilters] = useState(false);
   const { toast } = useToast();
 
   const filteredResults = results.filter((r) => {
     const matchesSearch =
       r.studentName.toLowerCase().includes(search.toLowerCase()) ||
-      r.studentId.toLowerCase().includes(search.toLowerCase());
+      r.User_Id.toLowerCase().includes(search.toLowerCase());
     const matchesCourse = courseFilter === "all" || r.courseCode === courseFilter;
     const matchesYear = yearFilter === "all" || r.year === yearFilter;
     const matchesSemester = semesterFilter === "all" || r.semester === semesterFilter;
@@ -119,60 +122,119 @@ export function ResultsPage() {
   return (
     <MainLayout title="Academic Results">
       <div className="space-y-6">
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Search by name or ID..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="pl-9"
-              data-testid="input-search-results"
-            />
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col sm:flex-row gap-4 items-center">
+            <div className="relative flex-1 w-full">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Search by name or ID..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9 h-11 bg-white dark:bg-zinc-900 border-[#243F76]/10 dark:border-white/10 shadow-sm"
+                data-testid="input-search-results"
+              />
+            </div>
+
+            <div className="flex items-center gap-2 w-full sm:w-auto">
+              <Button
+                variant={showFilters ? "secondary" : "outline"}
+                size="icon"
+                onClick={() => setShowFilters(!showFilters)}
+                className={`h-11 w-11 shrink-0 ${showFilters ? 'bg-primary/10 text-primary border-primary/20' : 'border-[#243F76]/10 dark:border-white/10'}`}
+                title="Filter Options"
+                data-testid="button-toggle-filters"
+              >
+                <Filter className="h-5 w-5" />
+              </Button>
+
+              <Button variant="outline" onClick={handleExport} className="h-11 px-4 gap-2 border-[#243F76]/10 dark:border-white/10" data-testid="button-export-results">
+                <Download className="h-4 w-4" />
+                <span className="hidden sm:inline">Export</span>
+              </Button>
+            </div>
           </div>
-          <Select value={courseFilter} onValueChange={setCourseFilter}>
-            <SelectTrigger className="w-full sm:w-40" data-testid="select-course-filter">
-              <SelectValue placeholder="Course" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Courses</SelectItem>
-              {courses.map((c) => (
-                <SelectItem key={c} value={c}>
-                  {c}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={yearFilter} onValueChange={setYearFilter}>
-            <SelectTrigger className="w-full sm:w-32" data-testid="select-year-filter">
-              <SelectValue placeholder="Year" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Years</SelectItem>
-              {years.map((y) => (
-                <SelectItem key={y} value={y}>
-                  {y}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select value={semesterFilter} onValueChange={setSemesterFilter}>
-            <SelectTrigger className="w-full sm:w-32" data-testid="select-semester-filter">
-              <SelectValue placeholder="Semester" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All Semesters</SelectItem>
-              {semesters.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {s}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Button variant="outline" onClick={handleExport} className="gap-2" data-testid="button-export-results">
-            <Download className="h-4 w-4" />
-            Export
-          </Button>
+
+          {showFilters && (
+            <Card className="bg-muted/30 border-[#243F76]/5 dark:border-white/5 animate-in slide-in-from-top-2 duration-200">
+              <CardContent className="p-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">Course</Label>
+                    <Select value={courseFilter} onValueChange={setCourseFilter}>
+                      <SelectTrigger className="bg-white dark:bg-zinc-900 border-[#243F76]/10 h-10" data-testid="select-course-filter">
+                        <SelectValue placeholder="Select Course" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Courses</SelectItem>
+                        {courses.map((c) => (
+                          <SelectItem key={c} value={c}>
+                            {c}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">Academic Year</Label>
+                    <Select value={yearFilter} onValueChange={setYearFilter}>
+                      <SelectTrigger className="bg-white dark:bg-zinc-900 border-[#243F76]/10 h-10" data-testid="select-year-filter">
+                        <SelectValue placeholder="Select Year" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Years</SelectItem>
+                        {years.map((y) => (
+                          <SelectItem key={y} value={y}>
+                            {y}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label className="text-[10px] uppercase tracking-wider font-bold text-muted-foreground ml-1">Semester</Label>
+                    <Select value={semesterFilter} onValueChange={setSemesterFilter}>
+                      <SelectTrigger className="bg-white dark:bg-zinc-900 border-[#243F76]/10 h-10" data-testid="select-semester-filter">
+                        <SelectValue placeholder="Select Semester" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">All Semesters</SelectItem>
+                        {semesters.map((s) => (
+                          <SelectItem key={s} value={s}>
+                            {s}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {(courseFilter !== "all" || yearFilter !== "all" || semesterFilter !== "all") && (
+            <div className="flex flex-wrap gap-2 px-1">
+              {courseFilter !== "all" && (
+                <Badge variant="secondary" className="gap-1 cursor-pointer" onClick={() => setCourseFilter("all")}>
+                  Course: {courseFilter}
+                  <X className="h-3 w-3" />
+                </Badge>
+              )}
+              {yearFilter !== "all" && (
+                <Badge variant="secondary" className="gap-1 cursor-pointer" onClick={() => setYearFilter("all")}>
+                  Year: {yearFilter}
+                  <X className="h-3 w-3" />
+                </Badge>
+              )}
+              {semesterFilter !== "all" && (
+                <Badge variant="secondary" className="gap-1 cursor-pointer" onClick={() => setSemesterFilter("all")}>
+                  Semester: {semesterFilter}
+                  <X className="h-3 w-3" />
+                </Badge>
+              )}
+            </div>
+          )}
         </div>
 
         <Card>
@@ -180,7 +242,7 @@ export function ResultsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="w-28">Student ID</TableHead>
+                  <TableHead className="w-28">User ID</TableHead>
                   <TableHead>Name</TableHead>
                   <TableHead className="hidden md:table-cell">Course</TableHead>
                   <TableHead className="w-20">Code</TableHead>
@@ -194,7 +256,7 @@ export function ResultsPage() {
               <TableBody>
                 {filteredResults.map((result) => (
                   <TableRow key={result.id} data-testid={`row-result-${result.id}`}>
-                    <TableCell className="font-mono text-sm">{result.studentId}</TableCell>
+                    <TableCell className="font-mono text-sm">{result.User_Id}</TableCell>
                     <TableCell>
                       <div>
                         <p className="font-medium">{result.studentName}</p>
