@@ -1,6 +1,6 @@
 import { useState, useRef, ChangeEvent, useEffect } from "react";
-import { UserPlus, Search, Edit, Trash2, Shield, Mail, Phone, Calendar, MapPin, MoreHorizontal, Filter, X, Camera, Users, GraduationCap, Eye, EyeOff, Plus, ChevronDown } from "lucide-react";
-import { MainLayout } from "@/components/MainLayout";
+import { UserPlus, Search, Edit, Trash2, Shield, Mail, Phone, Calendar, MapPin, MoreHorizontal, Filter, X, Camera, Users, GraduationCap, Eye, EyeOff, Plus, ChevronDown, FileText, Upload, Download } from "lucide-react";
+import { MainLayout } from "@/components/layout/MainLayout";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -71,6 +71,13 @@ interface UserRecord {
   enrollmentDate?: string;
   enrolledCourses?: string[]; // Course codes student is enrolled in
   avatarUrl?: string;
+  documents?: {
+    id: string;
+    name: string;
+    type: string;
+    size: string;
+    uploadDate: string;
+  }[];
 }
 
 const mockUsers: UserRecord[] = [
@@ -123,6 +130,22 @@ const mockUsers: UserRecord[] = [
     status: "active",
     phone: "+1 555-0103",
     enrolledCourses: ["CS101", "CS201", "CS301"], // Enrolled courses
+    documents: [
+      {
+        id: "doc1",
+        name: "High School Transcript.pdf",
+        type: "application/pdf",
+        size: "2.4 MB",
+        uploadDate: "2024-08-15",
+      },
+      {
+        id: "doc2",
+        name: "ID Proof.jpg",
+        type: "image/jpeg",
+        size: "1.1 MB",
+        uploadDate: "2024-08-20",
+      }
+    ]
   },
   {
     id: "4",
@@ -381,7 +404,41 @@ export function UsersPage() {
   const [avatarUpload, setAvatarUpload] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [newSubRole, setNewSubRole] = useState("");
+
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [newDocuments, setNewDocuments] = useState<{
+    id: string;
+    name: string;
+    type: string;
+    size: string;
+    uploadDate: string;
+  }[]>([]);
+
+  const newDocumentInputRef = useRef<HTMLInputElement>(null);
+
+  const triggerNewDocumentInput = () => {
+    newDocumentInputRef.current?.click();
+  };
+
+  const handleNewDocumentUpload = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const newDoc = {
+        id: Date.now().toString(),
+        name: file.name,
+        type: file.type,
+        size: (file.size / 1024 / 1024).toFixed(2) + " MB",
+        uploadDate: new Date().toISOString().split('T')[0],
+      };
+      setNewDocuments(prev => [...prev, newDoc]);
+      toast({ title: "Document added" });
+    }
+  };
+
+  const removeNewDocument = (docId: string) => {
+    setNewDocuments(prev => prev.filter(d => d.id !== docId));
+  };
 
   const handleImageUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -398,6 +455,57 @@ export function UsersPage() {
 
   const triggerFileInput = () => {
     fileInputRef.current?.click();
+  };
+
+  const documentInputRef = useRef<HTMLInputElement>(null);
+
+  const triggerDocumentInput = () => {
+    documentInputRef.current?.click();
+  };
+
+  const handleDocumentUpload = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && selectedUser) {
+      // Simulate upload
+      const newDoc = {
+        id: Date.now().toString(),
+        name: file.name,
+        type: file.type,
+        size: (file.size / 1024 / 1024).toFixed(2) + " MB",
+        uploadDate: new Date().toISOString().split('T')[0],
+      };
+
+      setUsers(prev => prev.map(u =>
+        u.id === selectedUser.id
+          ? { ...u, documents: [...(u.documents || []), newDoc] }
+          : u
+      ));
+
+      // Update selected user immediately to reflect changes in UI
+      setSelectedUser(prev => prev ? {
+        ...prev,
+        documents: [...(prev.documents || []), newDoc]
+      } : null);
+
+      toast({ title: "Document uploaded successfully" });
+    }
+  };
+
+  const deleteDocument = (docId: string) => {
+    if (selectedUser) {
+      setUsers(prev => prev.map(u =>
+        u.id === selectedUser.id
+          ? { ...u, documents: u.documents?.filter(d => d.id !== docId) }
+          : u
+      ));
+
+      setSelectedUser(prev => prev ? {
+        ...prev,
+        documents: prev.documents?.filter(d => d.id !== docId)
+      } : null);
+
+      toast({ title: "Document removed" });
+    }
   };
 
   const [courseFilter, setCourseFilter] = useState("all");
@@ -618,7 +726,7 @@ export function UsersPage() {
         enrollmentDate: editingUserId ? (users.find(u => u.id === editingUserId)?.enrollmentDate || new Date().toISOString().split("T")[0]) : new Date().toISOString().split("T")[0],
         avatarUrl: avatarUpload || undefined,
       }
-      : { ...baseUser, subRoles: formData.subRoles, User_Id: formData.User_Id, avatarUrl: avatarUpload || undefined };
+      : { ...baseUser, subRoles: formData.subRoles, User_Id: formData.User_Id, avatarUrl: avatarUpload || undefined, documents: newDocuments };
 
     if (editingUserId) {
       setUsers((prev) => prev.map((u) => u.id === editingUserId ? newUser : u));
@@ -1418,6 +1526,43 @@ export function UsersPage() {
                     </div>
                   </>
                 )}
+
+
+                <Separator />
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-medium text-muted-foreground">Documents</p>
+                  <input
+                    type="file"
+                    ref={newDocumentInputRef}
+                    className="hidden"
+                    onChange={handleNewDocumentUpload}
+                  />
+                  <Button variant="outline" size="sm" onClick={triggerNewDocumentInput} className="gap-2">
+                    <Upload className="h-3 w-3" />
+                    Add Document
+                  </Button>
+                </div>
+
+                {newDocuments.length > 0 && (
+                  <div className="space-y-2 mt-2">
+                    {newDocuments.map((doc) => (
+                      <div key={doc.id} className="flex items-center justify-between p-2 border rounded-md bg-muted/50 text-sm">
+                        <div className="flex items-center gap-2 overflow-hidden">
+                          <FileText className="h-4 w-4 text-primary shrink-0" />
+                          <span className="truncate">{doc.name}</span>
+                        </div>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-6 w-6 text-muted-foreground hover:text-destructive"
+                          onClick={() => removeNewDocument(doc.id)}
+                        >
+                          <X className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </ScrollArea>
@@ -1496,6 +1641,57 @@ export function UsersPage() {
                     <Edit className="mr-2 h-4 w-4" />
                     Edit User Details
                   </Button>
+                )}
+              </div>
+
+
+              <Separator />
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium">Documents</p>
+                <input
+                  type="file"
+                  ref={documentInputRef}
+                  className="hidden"
+                  onChange={handleDocumentUpload}
+                />
+                <Button variant="outline" size="sm" onClick={triggerDocumentInput} className="gap-2">
+                  <Upload className="h-3 w-3" />
+                  Upload
+                </Button>
+              </div>
+
+              <div className="space-y-3">
+                {selectedUser.documents && selectedUser.documents.length > 0 ? (
+                  selectedUser.documents.map((doc) => (
+                    <div key={doc.id} className="flex items-center justify-between p-3 border rounded-md bg-muted/50">
+                      <div className="flex items-center gap-3 overflow-hidden">
+                        <div className="h-8 w-8 rounded bg-background flex items-center justify-center border shrink-0">
+                          <FileText className="h-4 w-4 text-primary" />
+                        </div>
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium truncate">{doc.name}</p>
+                          <p className="text-xs text-muted-foreground">{doc.size} • {doc.uploadDate}</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center">
+                        <Button variant="ghost" size="icon" className="h-8 w-8 text-muted-foreground hover:text-foreground">
+                          <Download className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          onClick={() => deleteDocument(doc.id)}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="text-center py-6 text-muted-foreground text-sm border border-dashed rounded-md">
+                    No documents uploaded
+                  </div>
                 )}
               </div>
 
@@ -1584,6 +1780,8 @@ export function UsersPage() {
                   )}
                 </>
               )}
+
+
             </div>
           )}
         </SheetContent>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,7 +6,6 @@ import { Label } from "@/components/ui/label";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
 import { Card, CardContent } from "@/components/ui/card";
-import { ThemeToggle } from "@/components/ThemeToggle";
 
 export function LoginPage() {
   const [userId, setUserId] = useState("");
@@ -15,6 +14,22 @@ export function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
   const { login } = useAuth();
   const { toast } = useToast();
+
+  // Force light mode on login page mount
+  useEffect(() => {
+    const root = document.documentElement;
+    const hadDark = root.classList.contains("dark");
+    if (hadDark) {
+      root.classList.remove("dark");
+    }
+
+    // Cleanup: restore dark mode if it was enabled before
+    return () => {
+      if (hadDark) {
+        root.classList.add("dark");
+      }
+    };
+  }, []);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,35 +69,30 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#E3F2FD] p-4 dark:bg-zinc-950">
-      {/* Theme Toggle */}
-      <div className="absolute top-4 right-4 z-50">
-        <ThemeToggle />
-      </div>
-
+    <div className="flex min-h-screen items-center justify-center bg-[#E3F2FD] p-4">
       {/* The "Big Box" Container */}
-      <Card className="overflow-hidden shadow-2xl w-full max-w-5xl grid md:grid-cols-2 border-none ring-1 ring-gray-200 dark:ring-border">
+      <Card className="overflow-hidden shadow-2xl w-full max-w-5xl grid md:grid-cols-2 border-none ring-1 ring-gray-200">
 
         {/* Left Side - Image Box */}
-        <div className="relative hidden md:flex flex-col items-center justify-center p-8 bg-gray-50 dark:bg-muted/20 border-r border-gray-100 dark:border-border">
-          <div className="w-full max-w-sm dark:bg-card dark:p-6 dark:rounded-2xl dark:shadow-lg dark:ring-1 dark:ring-border">
+        <div className="relative hidden md:flex flex-col items-center justify-center p-8 bg-gray-50 border-r border-gray-100">
+          <div className="w-full max-w-sm">
             <img
               src="/login-illustration.png"
               alt="Campus Life"
-              className="w-full h-auto object-contain dark:rounded-lg"
+              className="w-full h-auto object-contain"
             />
           </div>
         </div>
 
         {/* Right Side - Login Form Box */}
-        <div className="flex flex-col justify-center p-8 md:p-12 bg-white dark:bg-card">
+        <div className="flex flex-col justify-center p-8 md:p-12 bg-white">
           <div className="w-full max-w-sm mx-auto space-y-8">
             <div className="flex flex-col items-center space-y-2 text-center">
               <div className="mb-2">
                 <img
                   src="/logo.png"
                   alt="MetaHorizon College"
-                  className="h-12 w-auto object-contain dark:brightness-0 dark:invert"
+                  className="h-12 w-auto object-contain"
                 />
               </div>
               <h1 className="text-2xl font-semibold tracking-tight text-foreground">
@@ -141,7 +151,7 @@ export function LoginPage() {
 
               <Button
                 type="submit"
-                className="w-full h-11 transition-all shadow-lg shadow-black/5 dark:shadow-none"
+                className="w-full h-11 transition-all shadow-lg shadow-black/5"
                 disabled={isLoading}
               >
                 {isLoading ? "Signing in..." : "Sign In"}

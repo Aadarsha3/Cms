@@ -2,7 +2,7 @@ import { useState, type ReactNode } from "react";
 import { SidebarProvider, SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
 import { cn } from "@/lib/utils";
 import { AppSidebar } from "./AppSidebar";
-import { ThemeToggle } from "./ThemeToggle";
+import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { Button } from "@/components/ui/button";
 import { LogOut, User, KeyRound, GraduationCap } from "lucide-react";
 import { useAuth } from "@/lib/auth-context";

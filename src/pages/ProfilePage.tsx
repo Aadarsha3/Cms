@@ -1,13 +1,13 @@
 import { useState, useRef, ChangeEvent } from "react";
 import { Camera, Save, User, Mail, Phone, Building, Calendar, Lock } from "lucide-react";
-import { MainLayout } from "@/components/MainLayout";
+import { MainLayout } from "@/components/layout/MainLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { ChangePasswordDialog } from "@/components/ChangePasswordDialog";
+import { ChangePasswordDialog } from "@/components/features/auth/ChangePasswordDialog";
 import { useAuth } from "@/lib/auth-context";
 import { useToast } from "@/hooks/use-toast";
 

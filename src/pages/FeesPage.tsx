@@ -1,5 +1,5 @@
 
-import { MainLayout } from "@/components/MainLayout";
+import { MainLayout } from "@/components/layout/MainLayout";
 import { useAuth } from "@/lib/auth-context";
 import { AdminFeesView } from "./fees/AdminFeesView";
 import { StudentFeesView } from "./fees/StudentFeesView";

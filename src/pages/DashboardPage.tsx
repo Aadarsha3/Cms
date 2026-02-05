@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Users, GraduationCap, BookOpen, ClipboardCheck, TrendingUp, Calendar, FileText, Bell, Plus, Edit, Trash2, ArrowRight, Building, Layers, Check, X, CreditCard } from "lucide-react";
-import { MainLayout } from "@/components/MainLayout";
-import { StatCard } from "@/components/StatCard";
+import { MainLayout } from "@/components/layout/MainLayout";
+import { StatCard } from "@/components/common/StatCard";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

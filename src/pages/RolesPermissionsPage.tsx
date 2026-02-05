@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MainLayout } from "@/components/MainLayout";
+import { MainLayout } from "@/components/layout/MainLayout";
 import { cn } from "@/lib/utils";
 import {
     Card,

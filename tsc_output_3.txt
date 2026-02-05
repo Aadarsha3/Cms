@@ -1,1 +1,0 @@
-src/pages/UsersPage.tsx(978,14): error TS17008: JSX element 'div' has no corresponding closing tag.

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MainLayout } from "@/components/MainLayout";
+import { MainLayout } from "@/components/layout/MainLayout";
 import {
     Card,
     CardContent,
@@ -38,7 +38,7 @@ import {
     Heart,
     Check,
 } from "lucide-react";
-import { StatCard } from "@/components/StatCard";
+import { StatCard } from "@/components/common/StatCard";
 import { useToast } from "@/hooks/use-toast";
 
 // Group Category Definitions

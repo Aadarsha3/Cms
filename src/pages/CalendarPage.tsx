@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MainLayout } from "@/components/MainLayout";
+import { MainLayout } from "@/components/layout/MainLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
 import { Button } from "@/components/ui/button";
@@ -32,30 +32,12 @@ interface CalendarEvent {
     title: string;
     date: Date;
     description: string;
-    location?: string;
-    time?: string;
-    type: "academic" | "holiday" | "event" | "exam";
+
+    type: "academic" | "holiday" | "event";
     color?: string;
-    department?: string;
-    program?: string;
 }
 
-const availableDepartments = [
-    { id: "all", label: "General / All" },
-    { id: "Computer Science", label: "Computer Science" },
-    { id: "Business Administration", label: "Business Administration" },
-    { id: "Mechanical Engineering", label: "Mechanical Engineering" },
-    { id: "Physics", label: "Physics" },
-];
 
-const availablePrograms = [
-    { id: "all", label: "All Programs", dept: "all" },
-    { id: "Bachelor of Computer Science", label: "Bachelor of Computer Science", dept: "Computer Science" },
-    { id: "Bachelor of Information Technology", label: "Bachelor of Information Technology", dept: "Computer Science" },
-    { id: "Master of Business Administration", label: "Master of Business Administration", dept: "Business Administration" },
-    { id: "Bachelor of Mechanical Engineering", label: "Bachelor of Mechanical Engineering", dept: "Mechanical Engineering" },
-    { id: "Doctor of Philosophy in Physics", label: "Doctor of Philosophy in Physics", dept: "Physics" },
-];
 
 const initialEvents: CalendarEvent[] = [
     {
@@ -63,9 +45,8 @@ const initialEvents: CalendarEvent[] = [
         title: "Semester Final Exams",
         date: new Date(2025, 11, 20), // Dec 20, 2025
         description: "Final examinations for Fall semester.",
-        time: "09:00 AM",
-        location: "Exam Halls",
-        type: "exam",
+
+        type: "academic",
     },
     {
         id: "2",
@@ -86,8 +67,7 @@ const initialEvents: CalendarEvent[] = [
         title: "New Year Celebration",
         date: new Date(2026, 0, 1),
         description: "Campus celebration event.",
-        time: "10:00 AM",
-        location: "Main Auditorium",
+
         type: "event",
     },
     {
@@ -95,8 +75,7 @@ const initialEvents: CalendarEvent[] = [
         title: "Spring Semester Orientation",
         date: new Date(2026, 0, 5),
         description: "Orientation for new students.",
-        time: "09:00 AM",
-        location: "Student Center",
+
         type: "academic",
     },
     {
@@ -118,8 +97,7 @@ const initialEvents: CalendarEvent[] = [
         title: "Department Meeting",
         date: new Date(2026, 0, 12),
         description: "Monthly staff meeting.",
-        time: "02:00 PM",
-        location: "Conference Room B",
+
         type: "academic",
     },
     {
@@ -127,8 +105,7 @@ const initialEvents: CalendarEvent[] = [
         title: "Basketball Tournament",
         date: new Date(2026, 0, 25),
         description: "Inter-college basketball finals.",
-        time: "04:00 PM",
-        location: "Sports Complex",
+
         type: "event",
     },
     {
@@ -136,8 +113,8 @@ const initialEvents: CalendarEvent[] = [
         title: "Project Submission Deadline",
         date: new Date(2026, 0, 30),
         description: "Final submission for Capstone projects.",
-        time: "11:59 PM",
-        type: "exam",
+
+        type: "academic",
     }
 ];
 
@@ -145,14 +122,12 @@ const eventTypeColors: Record<CalendarEvent["type"], string> = {
     academic: "bg-blue-100 text-blue-800",
     holiday: "bg-red-100 text-red-800",
     event: "bg-green-100 text-green-800",
-    exam: "bg-yellow-100 text-yellow-800",
 };
 
 const defaultTypeColors: Record<CalendarEvent["type"], string> = {
     academic: "#3b82f6", // blue-500
     holiday: "#ef4444", // red-500
     event: "#22c55e", // green-500
-    exam: "#eab308", // yellow-500
 };
 
 export function CalendarPage() {
@@ -164,12 +139,10 @@ export function CalendarPage() {
     const [newEvent, setNewEvent] = useState<Partial<CalendarEvent>>({
         title: "",
         description: "",
-        location: "",
-        time: "",
+
         type: "event",
         color: "#22c55e",
-        department: "all",
-        program: "all",
+
     });
 
     const isAdmin = user?.role === "super_admin";
@@ -185,17 +158,14 @@ export function CalendarPage() {
             title: newEvent.title,
             date: date,
             description: newEvent.description || "",
-            location: newEvent.type === "holiday" ? undefined : newEvent.location,
-            time: newEvent.type === "holiday" ? undefined : newEvent.time,
+
             type: (newEvent.type as CalendarEvent["type"]) || "event",
             color: defaultTypeColors[(newEvent.type as CalendarEvent["type"]) || "event"],
-            department: newEvent.department,
-            program: newEvent.program,
         };
 
         setEvents([...events, event]);
         setIsDialogOpen(false);
-        setNewEvent({ title: "", description: "", location: "", time: "", type: "event", color: "#22c55e", department: "all", program: "all" });
+        setNewEvent({ title: "", description: "", type: "event", color: "#22c55e" });
         toast({ title: "Event added successfully" });
     };
 
@@ -243,78 +213,21 @@ export function CalendarPage() {
                                                     placeholder="e.g. Science Fair"
                                                 />
                                             </div>
-                                            <div className="grid grid-cols-2 gap-4">
-                                                {newEvent.type !== "holiday" && (
-                                                    <div className="grid gap-2">
-                                                        <Label htmlFor="time">Time</Label>
-                                                        <Input
-                                                            id="time"
-                                                            value={newEvent.time}
-                                                            onChange={(e) => setNewEvent({ ...newEvent, time: e.target.value })}
-                                                            placeholder="e.g. 10:00 AM"
-                                                        />
-                                                    </div>
-                                                )}
-                                                <div className={newEvent.type === "holiday" ? "col-span-2" : ""}>
-                                                    <div className="grid gap-2">
-                                                        <Label htmlFor="type">Type</Label>
-                                                        <select
-                                                            id="type"
-                                                            className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                                                            value={newEvent.type}
-                                                            onChange={(e) => setNewEvent({ ...newEvent, type: e.target.value as any })}
-                                                        >
-                                                            <option value="academic">Academic</option>
-                                                            <option value="event">Event</option>
-                                                            <option value="holiday">Holiday</option>
-                                                            <option value="exam">Exam</option>
-                                                        </select>
-                                                    </div>
-                                                </div>
+                                            <div className="grid gap-2">
+                                                <Label htmlFor="type">Type</Label>
+                                                <select
+                                                    id="type"
+                                                    className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                                    value={newEvent.type}
+                                                    onChange={(e) => setNewEvent({ ...newEvent, type: e.target.value as any })}
+                                                >
+                                                    <option value="academic">Academic</option>
+                                                    <option value="event">Event</option>
+                                                    <option value="holiday">Holiday</option>
+                                                </select>
                                             </div>
-                                            {newEvent.type !== "holiday" && (
-                                                <div className="grid gap-2">
-                                                    <Label htmlFor="location">Location</Label>
-                                                    <Input
-                                                        id="location"
-                                                        value={newEvent.location}
-                                                        onChange={(e) => setNewEvent({ ...newEvent, location: e.target.value })}
-                                                        placeholder="e.g. Auditorium"
-                                                    />
-                                                </div>
-                                            )}
-                                            <div className="grid grid-cols-2 gap-4">
-                                                <div className="grid gap-2">
-                                                    <Label htmlFor="dept">Department</Label>
-                                                    <select
-                                                        id="dept"
-                                                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                                                        value={newEvent.department}
-                                                        onChange={(e) => setNewEvent({ ...newEvent, department: e.target.value, program: "all" })}
-                                                    >
-                                                        {availableDepartments.map(dept => (
-                                                            <option key={dept.id} value={dept.id}>{dept.label}</option>
-                                                        ))}
-                                                    </select>
-                                                </div>
-                                                <div className="grid gap-2">
-                                                    <Label htmlFor="program">Academic Program</Label>
-                                                    <select
-                                                        id="program"
-                                                        className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
-                                                        value={newEvent.program}
-                                                        onChange={(e) => setNewEvent({ ...newEvent, program: e.target.value })}
-                                                        disabled={!newEvent.department || newEvent.department === "all"}
-                                                    >
-                                                        <option value="all">All Programs</option>
-                                                        {availablePrograms
-                                                            .filter(p => p.dept === newEvent.department && p.id !== "all")
-                                                            .map(prog => (
-                                                                <option key={prog.id} value={prog.id}>{prog.label}</option>
-                                                            ))}
-                                                    </select>
-                                                </div>
-                                            </div>
+
+
                                             <div className="grid gap-2">
                                                 <Label htmlFor="description">Description</Label>
                                                 <Textarea
@@ -398,10 +311,7 @@ export function CalendarPage() {
                                     <div className="w-3 h-3 rounded-full bg-green-500"></div>
                                     <span className="text-sm text-muted-foreground">Event</span>
                                 </div>
-                                <div className="flex items-center gap-2">
-                                    <div className="w-3 h-3 rounded-full bg-yellow-500"></div>
-                                    <span className="text-sm text-muted-foreground">Exam</span>
-                                </div>
+
                             </div>
                         </CardContent>
                     </Card>
@@ -432,34 +342,8 @@ export function CalendarPage() {
                                                 </Badge>
                                             </div>
                                             <p className="text-sm text-muted-foreground">{event.description}</p>
-                                            <div className="flex flex-wrap gap-2 pt-1">
-                                                {event.department && event.department !== "all" && (
-                                                    <Badge variant="outline" className="text-[10px] bg-primary/5 text-primary border-primary/20">
-                                                        {event.department}
-                                                    </Badge>
-                                                )}
-                                                {event.program && event.program !== "all" && (
-                                                    <Badge variant="outline" className="text-[10px] bg-secondary/5 text-secondary-foreground border-secondary/20">
-                                                        {event.program}
-                                                    </Badge>
-                                                )}
-                                            </div>
-                                            {(event.time || event.location) && (
-                                                <div className="flex gap-4 text-xs text-muted-foreground pt-2">
-                                                    {event.time && (
-                                                        <div className="flex items-center gap-1">
-                                                            <Clock className="h-3 w-3" />
-                                                            {event.time}
-                                                        </div>
-                                                    )}
-                                                    {event.location && (
-                                                        <div className="flex items-center gap-1">
-                                                            <MapPin className="h-3 w-3" />
-                                                            {event.location}
-                                                        </div>
-                                                    )}
-                                                </div>
-                                            )}
+
+
                                         </div>
                                     ))}
                                 </div>

@@ -1,2 +1,0 @@
-src/pages/AttendancePage.tsx(289,24): error TS2339: Property 'id' does not exist on type '{ User_Id: string; name: string; course: string; }'.
-src/pages/AttendancePage.tsx(296,22): error TS2339: Property 'id' does not exist on type '{ User_Id: string; name: string; department: string; }'.

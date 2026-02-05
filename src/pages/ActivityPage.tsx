@@ -1,4 +1,4 @@
-import { MainLayout } from "@/components/MainLayout";
+import { MainLayout } from "@/components/layout/MainLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Bell, CheckCircle, AlertCircle, Info, Filter } from "lucide-react";
 import { Button } from "@/components/ui/button";
